@@ -76,7 +76,7 @@ namespace ProjectRivet
             float bottom = level.KillY - 0.6f;
             MakeBound(runtime, new Vector3(left, 0f, 0f), new Vector3(0.35f, 16f, 1f));
             MakeBound(runtime, new Vector3(right, 0f, 0f), new Vector3(0.35f, 16f, 1f));
-            MakeBound(runtime, new Vector3(0f, bottom, 0f), new Vector3(24f, 0.2f, 1f));
+            // Intentionally no bottom floor collider: missing a pad falls to KillY and respawns cleanly.
         }
 
         private void MakeBound(LevelRuntime runtime, Vector3 pos, Vector3 size)
@@ -88,7 +88,15 @@ namespace ProjectRivet
 
         private void AddPlatform(LevelRuntime runtime, PieceDef p, string art)
         {
-            Visual(runtime, "Platform art", art, new Vector3(p.X, p.Y, 0f), p.W, 0.38f, 2);
+            GameObject deck = Visual(runtime, "Platform art", art, new Vector3(p.X, p.Y, 0f), p.W, 0.38f, 2);
+            // Keep the slate deck and its markings crisp when a platform is stretched wide.
+            SpriteRenderer deckSr = deck.GetComponent<SpriteRenderer>();
+            if (deckSr != null && deckSr.sprite != null && p.W > 3f)
+            {
+                deckSr.drawMode = SpriteDrawMode.Sliced;
+                deckSr.size = new Vector2(p.W, 0.38f);
+                deck.transform.localScale = Vector3.one;
+            }
             GameObject solid = Invisible("Platform", new Vector3(p.X, p.Y, 0f), new Vector3(p.W - 0.06f, 0.28f, 0.85f));
             solid.layer = GameManager.SolidLayer;
             runtime.Objects.Add(solid);
@@ -131,7 +139,8 @@ namespace ProjectRivet
         {
             GameObject zone = Invisible("Fan", new Vector3(p.X, p.Y, 0f), new Vector3(p.W, p.H, 1f));
             zone.GetComponent<BoxCollider>().isTrigger = true;
-            GameObject art = Visual(runtime, "Fan art", "fan", new Vector3(p.X, p.Y - p.H * 0.35f, 0f), 0.95f, 0.95f, 4);
+            // Sleek glowing upward wind-stream with a metallic vent at its base (replaces the boxy spinning fan icon).
+            GameObject art = Visual(runtime, "Fan art", "fan", new Vector3(p.X, p.Y, 0f), p.W * 0.95f, p.H, 4);
             UpdraftFan fan = zone.AddComponent<UpdraftFan>();
             fan.Setup(p.Param <= 0f ? 6.5f : p.Param, art.transform);
             runtime.Objects.Add(zone);
@@ -195,6 +204,8 @@ namespace ProjectRivet
                 Vector3.zero, plate ? p.W : 0.7f, plate ? 0.22f : 0.38f, 13, go.transform);
             if (plate) go.AddComponent<PressurePlate>().Setup(game, p.Id, art.GetComponent<SpriteRenderer>());
             else go.AddComponent<SwitchPad>().Setup(game, p.Id, art.GetComponent<SpriteRenderer>());
+            SwitchBeacon beacon = go.AddComponent<SwitchBeacon>();
+            beacon.Setup(p.Id, plate);
             runtime.Objects.Add(go);
         }
 
@@ -319,8 +330,23 @@ namespace ProjectRivet
             dash.Apply();
             dash.wrapMode = TextureWrapMode.Repeat;
             if (line.material != null) line.material.mainTexture = dash;
-            line.sortingOrder = 45;
+            line.sortingOrder = 46;
+            line.widthMultiplier = 0.13f;
             runtime.Aim = line;
+
+            GameObject glowGo = new GameObject("Launch trajectory glow");
+            runtime.Objects.Add(glowGo);
+            LineRenderer glow = glowGo.AddComponent<LineRenderer>();
+            glow.positionCount = 26;
+            glow.useWorldSpace = true;
+            glow.widthMultiplier = 0.30f;
+            glow.numCapVertices = 4;
+            if (line.material != null) glow.material = line.material;
+            glow.startColor = new Color(1f, 0.78f, 0.2f, 0.45f);
+            glow.endColor = new Color(1f, 0.35f, 0.25f, 0.05f);
+            glow.textureMode = LineTextureMode.Tile;
+            glow.sortingOrder = 45;
+            game.RegisterAimGlow(glow);
         }
 
         private GameObject Visual(LevelRuntime runtime, string label, string art, Vector3 position,

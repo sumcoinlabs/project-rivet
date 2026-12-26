@@ -10,14 +10,37 @@ namespace ProjectRivet.Editor
     {
         private void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith("Assets/_Rivet/Resources/RivetArt/", StringComparison.Ordinal)) return;
+            bool art = assetPath.StartsWith("Assets/_Rivet/Resources/RivetArt/", StringComparison.Ordinal);
+            bool ui = assetPath.StartsWith("Assets/_Rivet/Art/UI/", StringComparison.Ordinal);
+            if (!art && !ui) return;
             var importer = (TextureImporter)assetImporter;
+            string file = Path.GetFileNameWithoutExtension(assetPath);
+            if (file.StartsWith("ui_", StringComparison.Ordinal))
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.maxTextureSize = 2048;
+                importer.spriteBorder = file.Contains("panel") ? new Vector4(48, 48, 48, 48)
+                    : file.Contains("card") ? new Vector4(40, 40, 40, 40)
+                    : file.Contains("button") ? new Vector4(44, 44, 44, 44)
+                    : new Vector4(48, 48, 48, 48);
+                return;
+            }
+            bool vehicle = file.StartsWith("car_", StringComparison.Ordinal) || file == "wingo_car";
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
             importer.alphaIsTransparency = true;
-            importer.mipmapEnabled = false;
+            importer.mipmapEnabled = vehicle;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.spritePixelsPerUnit = 100f;
+            importer.filterMode = vehicle ? FilterMode.Trilinear : FilterMode.Bilinear;
+            importer.anisoLevel = vehicle ? 4 : 1;
+            importer.maxTextureSize = 2048;
+            importer.npotScale = TextureImporterNPOTScale.None;
         }
 
         [MenuItem("Project Rivet/Reimport Flap N Charge Art")]

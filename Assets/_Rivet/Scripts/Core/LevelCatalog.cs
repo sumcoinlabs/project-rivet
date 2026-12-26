@@ -86,7 +86,7 @@ namespace ProjectRivet
 
         private static LevelDefinition RelayRun()
         {
-            var l = Base(1, "Hit both relay switches. Checkpoints refill the wing battery.",
+            var l = Base(1, "Hit both relay switches. Checkpoints refill your power.",
                 new Vector2(-8.5f, -1.85f), new Vector2(25.2f, 0.85f),
                 new Vector2(-10.4f, -3.7f), new Vector2(28f, 4.6f), -4.2f, 2);
             l.Add(PieceDef.Make(PieceKind.Platform, -8.5f, -2.28f, 2.4f));
@@ -216,7 +216,7 @@ namespace ProjectRivet
 
         private static LevelDefinition FanTunnel()
         {
-            var l = Base(5, "Flap into the updraft shafts. Charge orbs refill the wing battery.",
+            var l = Base(5, "Flap into the updraft shafts. Coins and charge orbs restore power.",
                 new Vector2(-8.4f, -2.15f), new Vector2(25.6f, 3.65f),
                 new Vector2(-10.2f, -3.9f), new Vector2(28.4f, 7.2f), -4.4f, 1);
             l.Add(PieceDef.Make(PieceKind.Platform, -8.4f, -2.55f, 2.3f));

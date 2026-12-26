@@ -190,17 +190,24 @@ namespace ProjectRivet
             ui?.ShowControlOverlay(false);
         }
 
+        public void NotifyPointerUsed()
+        {
+            ui?.ShowControlOverlay(false);
+        }
+
         public void ActivateCheckpoint(Vector3 at)
         {
             hasCheckpoint = true;
             checkpointPos = at;
             Notice("CHECKPOINT  •  BATTERY 100%", 1.4f);
+            JuiceFx.FloatText(at + Vector3.up * 0.8f, "CHECKPOINT", new Color(0.2f, 0.85f, 0.45f));
         }
 
         public void CollectOrb(GameObject orb)
         {
             if (orb != null) orb.SetActive(false);
-            Notice("CHARGE ORB  •  BOOST", 0.7f);
+            Notice("CHARGE ORB  •  +30% POWER", 0.7f);
+            if (orb != null) JuiceFx.FloatText(orb.transform.position + Vector3.up * 0.5f, "+CHARGE", new Color(1f, 0.78f, 0.15f));
         }
 
         private void ClearRuntime()
@@ -211,16 +218,36 @@ namespace ProjectRivet
             runtime = null;
         }
 
-        public void Aim(Vector3 position, Vector2 velocity, bool visible)
+        public int TouchSteer { get; private set; }
+        private bool boostRequested;
+        private float respawnLockUntil = -1f;
+        private LineRenderer aimGlow;
+
+        public void RegisterAimGlow(LineRenderer glow) => aimGlow = glow;
+        public void FlashBatteryEmpty() => ui?.FlashBatteryEmpty();
+        public void SetTouchSteer(int dir) => TouchSteer = dir;
+        public void RequestBoost() => boostRequested = true;
+        public bool ConsumeBoostRequest()
+        {
+            bool v = boostRequested;
+            boostRequested = false;
+            return v;
+        }
+
+        public void Aim(Vector3 position, Vector2 velocity, bool visible, bool dragging = false)
         {
             if (runtime == null || runtime.Aim == null) return;
             runtime.Aim.enabled = (visible || hintVisible) && IsActive;
+            if (aimGlow != null) aimGlow.enabled = runtime.Aim.enabled;
             if (!runtime.Aim.enabled) return;
+            runtime.Aim.widthMultiplier = dragging ? 0.20f : 0.13f;
+            if (aimGlow != null) aimGlow.widthMultiplier = dragging ? 0.46f : 0.30f;
             for (int i = 0; i < runtime.Aim.positionCount; i++)
             {
                 float t = i * 0.052f;
                 Vector3 point = position + new Vector3(velocity.x * t, velocity.y * t - 0.5f * 9.81f * t * t, -0.08f);
                 runtime.Aim.SetPosition(i, point);
+                if (aimGlow != null && i < aimGlow.positionCount) aimGlow.SetPosition(i, point + new Vector3(0f, 0f, 0.01f));
             }
         }
 
@@ -271,7 +298,7 @@ namespace ProjectRivet
             pickup.SetActive(false);
             audioSys.PlayCoin();
             JuiceFx.Sparkle(pickup.transform.position);
-            Notice("+1 ENERGY COIN", 0.7f);
+            Notice("+1 ENERGY COIN  •  +30% POWER", 0.7f);
             RefreshHud();
         }
 
@@ -297,22 +324,26 @@ namespace ProjectRivet
             SaveData.UnlockLevel(Mathf.Min(levelIndex + 1, SaveData.LevelCount - 1));
             sessionClears++;
             Notice("CHARGE COMPLETE!", 4f);
-            bool interstitial = sessionClears % 2 == 0;
-            if (interstitial)
-            {
-                ads.ShowInterstitial(() => ui.ShowVictory(lastStars, lastRunCoins, SaveData.Coins));
-            }
-            else ui.ShowVictory(lastStars, lastRunCoins, SaveData.Coins);
+            ui.ShowVictory(lastStars, lastRunCoins, SaveData.Coins);
         }
 
         public void Fail()
         {
             if (!IsActive) return;
+            if (Time.time < respawnLockUntil) return;
             if (hasCheckpoint && runtime != null && runtime.Car != null)
             {
-                runtime.Car.Respawn(checkpointPos);
-                audioSys.PlayFail();
+                respawnLockUntil = Time.time + 1.0f;
+                runtime.Car.Respawn(checkpointPos + Vector3.up * 0.6f);
                 Notice("RESPAWNED AT CHECKPOINT", 1.4f);
+                return;
+            }
+            // Before any checkpoint, a fall respawns at the start pad instead of trapping the car.
+            if (runtime != null && runtime.Car != null && level != null)
+            {
+                respawnLockUntil = Time.time + 1.0f;
+                runtime.Car.Respawn(new Vector3(level.Spawn.x, level.Spawn.y + 0.35f, 0f));
+                Notice("BACK TO START", 1.2f);
                 return;
             }
             failed = true;
@@ -484,7 +515,10 @@ namespace ProjectRivet
                 Vector3 p = runtime.Car.transform.position;
                 float halfH = sceneCamera.orthographicSize;
                 float halfW = halfH * sceneCamera.aspect;
-                float x = Mathf.Clamp(p.x, level.CamMin.x + halfW * 0.15f, level.CamMax.x - halfW * 0.15f);
+                float vx = runtime.Car.Body != null ? runtime.Car.Body.linearVelocity.x : 0f;
+                float look = Mathf.Clamp(vx * 0.28f, -2.6f, 2.6f);
+                if (Mathf.Abs(vx) < 0.4f) look = runtime.Car.Facing * 1.2f;
+                float x = Mathf.Clamp(p.x + look, level.CamMin.x + halfW * 0.15f, level.CamMax.x - halfW * 0.15f);
                 float y = Mathf.Clamp(p.y + 0.4f, level.CamMin.y + halfH * 0.35f, level.CamMax.y - halfH * 0.2f);
                 target = new Vector3(x, y, -20f);
             }
