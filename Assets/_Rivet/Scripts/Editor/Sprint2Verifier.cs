@@ -1,4 +1,4 @@
-// Project Rivet — Sprint 2 edit-mode smoke test, executed after C# compilation.
+// Edit-mode smoke test: scene still hosts the FirstFlightGame bootstrapper.
 using System;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -19,7 +19,9 @@ namespace ProjectRivet.Editor
                 throw new Exception("No FirstFlightGame manager found in saved scene.");
             if (typeof(WingoController).GetMethod("Setup") == null)
                 throw new Exception("Expected WingoController API missing.");
-            Debug.Log("PROJECT RIVET SPRINT 2 SMOKE TEST PASS — scene opens and updated C# game systems compile.");
+            if (typeof(GameManager).GetMethod("EnsureExists") == null)
+                throw new Exception("GameManager bootstrap missing.");
+            Debug.Log("PROJECT RIVET FLAP N CHARGE SMOKE TEST PASS — scene opens and modular C# systems compile.");
         }
     }
 }

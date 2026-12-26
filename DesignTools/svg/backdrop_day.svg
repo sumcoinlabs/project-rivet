@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4EB6F5"/>
+      <stop offset="0.55" stop-color="#8ED4FA"/>
+      <stop offset="1" stop-color="#F7E7B0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <circle cx="1580" cy="160" r="78" fill="#FFE27A"/>
+  <circle cx="1580" cy="160" r="58" fill="#FFF3B0"/>
+  <g fill="#FFFFFF" opacity="0.92">
+    <ellipse cx="280" cy="180" rx="120" ry="42"/>
+    <ellipse cx="360" cy="168" rx="80" ry="36"/>
+    <ellipse cx="210" cy="176" rx="70" ry="30"/>
+    <ellipse cx="860" cy="140" rx="140" ry="46"/>
+    <ellipse cx="960" cy="128" rx="90" ry="38"/>
+    <ellipse cx="780" cy="136" rx="70" ry="30"/>
+    <ellipse cx="1240" cy="210" rx="110" ry="38"/>
+    <ellipse cx="1320" cy="200" rx="70" ry="30"/>
+  </g>
+  <path d="M0 620 C220 540 380 580 560 560 C760 536 900 600 1100 560 C1300 520 1500 580 1920 540 L1920 760 L0 760 Z" fill="#7BC67A"/>
+  <path d="M0 700 C260 640 480 690 740 660 C1020 628 1280 700 1920 650 L1920 820 L0 820 Z" fill="#5EAE62"/>
+  <rect x="0" y="800" width="1920" height="280" fill="#D7C4A3"/>
+  <rect x="0" y="800" width="1920" height="28" fill="#C4B08C"/>
+</svg>
