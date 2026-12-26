@@ -54,3 +54,6 @@ Thumbs.db
 /docs/DECISIONS.md
 /docs/THIRD_PARTY.md
 /scripts/publish_private_repo.sh
+
+# Local release builds
+Builds/
