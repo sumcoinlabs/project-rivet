@@ -55,14 +55,15 @@ namespace ProjectRivet
         private static LevelDefinition ParkingDeck()
         {
             var l = Base(0, "Drive the coastal highway: arrows drive, climbs drain power, downhills regen. Launch off the ramp!",
-                new Vector2(-9.3f, -1.45f), new Vector2(24.6f, 0.42f),
-                new Vector2(-10.2f, -3.6f), new Vector2(27.4f, 4.2f), -4.1f, 1);
+                new Vector2(-19.00f, -2.23f), new Vector2(24.6f, 0.42f),
+                new Vector2(-21.80f, -3.6f), new Vector2(27.4f, 4.2f), -4.1f, 1);
             // Highway roller: flat start, uphill climb, crest, downhill regen, launch ramp.
-            l.Add(PieceDef.Make(PieceKind.RoadSlope, -10.2f, -1.98f, 1.4f, param: 0f));
-            l.Add(PieceDef.Make(PieceKind.RoadSlope, -8.8f, -1.98f, 2.6f, param: 0.85f));
-            l.Add(PieceDef.Make(PieceKind.RoadSlope, -6.2f, -1.13f, 1.2f, param: 0f));
-            l.Add(PieceDef.Make(PieceKind.RoadSlope, -5.0f, -1.13f, 2.4f, param: -0.8f));
-            l.Add(PieceDef.Make(PieceKind.RoadSlope, -2.6f, -1.93f, 1.4f, param: 0.6f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -20.20f, -2.78f, 2.50f, param: 0.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -17.70f, -2.78f, 4.50f, param: 1.60f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -13.20f, -1.18f, 2.00f, param: 0.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -11.20f, -1.18f, 5.00f, param: -1.70f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -6.20f, -2.88f, 3.00f, param: 1.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -3.20f, -1.88f, 2.00f, param: 0.55f));
             l.Add(PieceDef.Make(PieceKind.Fan, -0.6f, -0.6f, 1.3f, 2.2f, param: 6.6f));
             l.Add(PieceDef.Make(PieceKind.Coin, -0.6f, 0.9f));
             l.Add(PieceDef.Make(PieceKind.Coin, -6.2f, -0.45f));
@@ -94,11 +95,14 @@ namespace ProjectRivet
         private static LevelDefinition RelayRun()
         {
             var l = Base(1, "Hit both relay switches. Checkpoints refill your power.",
-                new Vector2(-8.5f, -1.85f), new Vector2(25.2f, 0.85f),
-                new Vector2(-10.4f, -3.7f), new Vector2(28f, 4.6f), -4.2f, 2);
-            l.Add(PieceDef.Make(PieceKind.RoadSlope, -10.0f, -2.14f, 1.2f, param: 0f));
-            l.Add(PieceDef.Make(PieceKind.RoadSlope, -8.8f, -2.14f, 2.2f, param: 0.7f));
-            l.Add(PieceDef.Make(PieceKind.RoadSlope, -6.6f, -1.44f, 1.0f, param: -0.25f));
+                new Vector2(-23.40f, -2.59f), new Vector2(25.2f, 0.85f),
+                new Vector2(-26.20f, -3.7f), new Vector2(28f, 4.6f), -4.2f, 2);
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -24.60f, -3.14f, 2.50f, param: 0.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -22.10f, -3.14f, 4.50f, param: 1.60f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -17.60f, -1.54f, 2.00f, param: 0.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -15.60f, -1.54f, 5.00f, param: -1.70f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -10.60f, -3.24f, 3.00f, param: 1.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -7.60f, -2.24f, 2.00f, param: 0.55f));
             l.Add(PieceDef.Make(PieceKind.Platform, -5.4f, -1.55f, 1.7f));
             l.Add(PieceDef.Make(PieceKind.Switch, -5.4f, -1.22f, id: 0));
             l.Add(PieceDef.Make(PieceKind.Platform, -2.4f, -0.75f, 1.7f));
@@ -129,9 +133,14 @@ namespace ProjectRivet
         private static LevelDefinition SpringCircuit()
         {
             var l = Base(2, "Ride springs and bumpers. Grab charge orbs on the high line.",
-                new Vector2(-8.5f, -1.95f), new Vector2(25.4f, 1.15f),
-                new Vector2(-10.4f, -3.7f), new Vector2(28.2f, 5.0f), -4.2f, 1);
-            l.Add(PieceDef.Make(PieceKind.Platform, -8.5f, -2.35f, 2.3f));
+                new Vector2(-25.15f, -3.11f), new Vector2(25.4f, 1.15f),
+                new Vector2(-27.95f, -3.7f), new Vector2(28.2f, 5.0f), -4.2f, 1);
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -26.35f, -3.66f, 2.50f, param: 0.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -23.85f, -3.66f, 4.50f, param: 1.60f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -19.35f, -2.06f, 2.00f, param: 0.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -17.35f, -2.06f, 5.00f, param: -1.70f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -12.35f, -3.76f, 3.00f, param: 1.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -9.35f, -2.76f, 2.00f, param: 0.55f));
             l.Add(PieceDef.Make(PieceKind.Spring, -7.2f, -2.05f));
             l.Add(PieceDef.Make(PieceKind.Platform, -5.2f, -1.15f, 1.6f));
             l.Add(PieceDef.Make(PieceKind.Bumper, -3.2f, -0.15f));
@@ -162,11 +171,14 @@ namespace ProjectRivet
         private static LevelDefinition ConveyorWash()
         {
             var l = Base(3, "Conveyors shove you around. Hit the plate to reverse the last belt.",
-                new Vector2(-8.6f, -1.85f), new Vector2(25.6f, 0.85f),
-                new Vector2(-10.4f, -3.7f), new Vector2(28.4f, 4.6f), -4.2f, 1);
-            l.Add(PieceDef.Make(PieceKind.RoadSlope, -10.0f, -2.11f, 1.2f, param: 0f));
-            l.Add(PieceDef.Make(PieceKind.RoadSlope, -8.8f, -2.11f, 2.0f, param: 0.6f));
-            l.Add(PieceDef.Make(PieceKind.RoadSlope, -6.8f, -1.51f, 0.6f, param: -0.1f));
+                new Vector2(-24.00f, -2.51f), new Vector2(25.6f, 0.85f),
+                new Vector2(-26.80f, -3.7f), new Vector2(28.4f, 4.6f), -4.2f, 1);
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -25.20f, -3.06f, 2.50f, param: 0.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -22.70f, -3.06f, 4.50f, param: 1.60f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -18.20f, -1.46f, 2.00f, param: 0.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -16.20f, -1.46f, 5.00f, param: -1.70f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -11.20f, -3.16f, 3.00f, param: 1.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -8.20f, -2.16f, 2.00f, param: 0.55f));
             l.Add(PieceDef.Make(PieceKind.Conveyor, -5.6f, -1.55f, 2.2f, 0.32f, param: 1.6f));
             l.Add(PieceDef.Make(PieceKind.Plate, -5.6f, -1.22f, 1.1f, 0.18f, id: 10));
             l.Add(PieceDef.Make(PieceKind.Conveyor, -2.4f, -0.85f, 2.1f, 0.32f, param: -1.7f, link: 10));
@@ -195,9 +207,14 @@ namespace ProjectRivet
         private static LevelDefinition SwitchbackPlaza()
         {
             var l = Base(4, "Drop back, trip the plate to extend the bridge, then climb again.",
-                new Vector2(-8.5f, -1.55f), new Vector2(25.4f, 1.25f),
-                new Vector2(-10.4f, -3.8f), new Vector2(28.2f, 5.0f), -4.3f, 2);
-            l.Add(PieceDef.Make(PieceKind.Platform, -8.5f, -1.95f, 2.2f));
+                new Vector2(-25.20f, -2.71f), new Vector2(25.4f, 1.25f),
+                new Vector2(-28.00f, -3.8f), new Vector2(28.2f, 5.0f), -4.3f, 2);
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -26.40f, -3.26f, 2.50f, param: 0.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -23.90f, -3.26f, 4.50f, param: 1.60f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -19.40f, -1.66f, 2.00f, param: 0.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -17.40f, -1.66f, 5.00f, param: -1.70f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -12.40f, -3.36f, 3.00f, param: 1.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -9.40f, -2.36f, 2.00f, param: 0.55f));
             l.Add(PieceDef.Make(PieceKind.Platform, -5.4f, -0.85f, 1.6f));
             l.Add(PieceDef.Make(PieceKind.Switch, -5.4f, -0.52f, id: 0));
             l.Add(PieceDef.Make(PieceKind.Platform, -2.6f, -1.85f, 1.6f));
@@ -228,11 +245,14 @@ namespace ProjectRivet
         private static LevelDefinition FanTunnel()
         {
             var l = Base(5, "Flap into the updraft shafts. Coins and charge orbs restore power.",
-                new Vector2(-8.4f, -2.15f), new Vector2(25.6f, 3.65f),
-                new Vector2(-10.2f, -3.9f), new Vector2(28.4f, 7.2f), -4.4f, 1);
-            l.Add(PieceDef.Make(PieceKind.RoadSlope, -10.0f, -2.41f, 1.2f, param: 0f));
-            l.Add(PieceDef.Make(PieceKind.RoadSlope, -8.8f, -2.41f, 2.0f, param: 0.55f));
-            l.Add(PieceDef.Make(PieceKind.RoadSlope, -6.8f, -1.86f, 0.7f, param: 0.25f));
+                new Vector2(-23.90f, -2.51f), new Vector2(25.6f, 3.65f),
+                new Vector2(-26.70f, -3.9f), new Vector2(28.4f, 7.2f), -4.4f, 1);
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -25.10f, -3.06f, 2.50f, param: 0.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -22.60f, -3.06f, 4.50f, param: 1.60f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -18.10f, -1.46f, 2.00f, param: 0.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -16.10f, -1.46f, 5.00f, param: -1.70f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -11.10f, -3.16f, 3.00f, param: 1.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -8.10f, -2.16f, 2.00f, param: 0.55f));
             l.Add(PieceDef.Make(PieceKind.Platform, -5.4f, -1.85f, 1.6f));
             l.Add(PieceDef.Make(PieceKind.Fan, -3.2f, -0.25f, 1.35f, 2.4f, param: 7.4f));
             l.Add(PieceDef.Make(PieceKind.Platform, -3.2f, -2.15f, 1.4f));
@@ -263,9 +283,14 @@ namespace ProjectRivet
         private static LevelDefinition SeesawOverpass()
         {
             var l = Base(6, "Land on the high end of a seesaw to launch. Time the elevators.",
-                new Vector2(-8.5f, -1.85f), new Vector2(25.6f, 1.95f),
-                new Vector2(-10.4f, -3.8f), new Vector2(28.4f, 5.4f), -4.3f, 1);
-            l.Add(PieceDef.Make(PieceKind.Platform, -8.5f, -2.25f, 2.3f));
+                new Vector2(-25.15f, -3.01f), new Vector2(25.6f, 1.95f),
+                new Vector2(-27.95f, -3.8f), new Vector2(28.4f, 5.4f), -4.3f, 1);
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -26.35f, -3.56f, 2.50f, param: 0.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -23.85f, -3.56f, 4.50f, param: 1.60f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -19.35f, -1.96f, 2.00f, param: 0.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -17.35f, -1.96f, 5.00f, param: -1.70f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -12.35f, -3.66f, 3.00f, param: 1.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -9.35f, -2.66f, 2.00f, param: 0.55f));
             l.Add(PieceDef.Make(PieceKind.Seesaw, -5.4f, -1.45f, 2.3f, 0.22f));
             l.Add(PieceDef.Make(PieceKind.Platform, -2.4f, -0.35f, 1.5f));
             l.Add(PieceDef.Make(PieceKind.Checkpoint, 0.4f, -0.15f, 1.7f));
@@ -293,9 +318,14 @@ namespace ProjectRivet
         private static LevelDefinition BumperPinball()
         {
             var l = Base(7, "Bank off bumpers to reach the high switch, or flap the outer lane.",
-                new Vector2(-8.5f, -2.05f), new Vector2(25.4f, 1.55f),
-                new Vector2(-10.4f, -3.8f), new Vector2(28.2f, 5.4f), -4.3f, 1);
-            l.Add(PieceDef.Make(PieceKind.Platform, -8.5f, -2.45f, 2.3f));
+                new Vector2(-25.15f, -3.21f), new Vector2(25.4f, 1.55f),
+                new Vector2(-27.95f, -3.8f), new Vector2(28.2f, 5.4f), -4.3f, 1);
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -26.35f, -3.76f, 2.50f, param: 0.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -23.85f, -3.76f, 4.50f, param: 1.60f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -19.35f, -2.16f, 2.00f, param: 0.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -17.35f, -2.16f, 5.00f, param: -1.70f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -12.35f, -3.86f, 3.00f, param: 1.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -9.35f, -2.86f, 2.00f, param: 0.55f));
             l.Add(PieceDef.Make(PieceKind.Spring, -7.2f, -2.15f));
             l.Add(PieceDef.Make(PieceKind.Bumper, -5.2f, -0.85f));
             l.Add(PieceDef.Make(PieceKind.Bumper, -3.2f, 0.15f));
@@ -326,9 +356,14 @@ namespace ProjectRivet
         private static LevelDefinition LiftTower()
         {
             var l = Base(8, "Ride the lifts, catch the moving deck, and refill at checkpoints.",
-                new Vector2(-8.4f, -2.35f), new Vector2(25.6f, 3.95f),
-                new Vector2(-10.2f, -4.0f), new Vector2(28.4f, 7.4f), -4.5f, 2);
-            l.Add(PieceDef.Make(PieceKind.Platform, -8.4f, -2.75f, 2.3f));
+                new Vector2(-25.05f, -3.51f), new Vector2(25.6f, 3.95f),
+                new Vector2(-27.85f, -4.0f), new Vector2(28.4f, 7.4f), -4.5f, 2);
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -26.25f, -4.06f, 2.50f, param: 0.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -23.75f, -4.06f, 4.50f, param: 1.60f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -19.25f, -2.46f, 2.00f, param: 0.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -17.25f, -2.46f, 5.00f, param: -1.70f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -12.25f, -4.16f, 3.00f, param: 1.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -9.25f, -3.16f, 2.00f, param: 0.55f));
             l.Add(PieceDef.Make(PieceKind.Elevator, -5.6f, -2.15f, 1.6f, 0.28f, param: 2.1f));
             l.Add(PieceDef.Make(PieceKind.Platform, -2.8f, 0.15f, 1.6f));
             l.Add(PieceDef.Make(PieceKind.Switch, -2.8f, 0.48f, id: 0));
@@ -357,9 +392,14 @@ namespace ProjectRivet
         private static LevelDefinition GrandHypercharger()
         {
             var l = Base(9, "Final stall: conveyor, seesaw, fan shaft, and a switch-locked Hypercharger.",
-                new Vector2(-8.6f, -2.35f), new Vector2(26.2f, 4.05f),
-                new Vector2(-10.4f, -4.0f), new Vector2(29f, 7.4f), -4.5f, 3);
-            l.Add(PieceDef.Make(PieceKind.Platform, -8.6f, -2.75f, 2.3f));
+                new Vector2(-25.25f, -3.51f), new Vector2(26.2f, 4.05f),
+                new Vector2(-28.05f, -4.0f), new Vector2(29f, 7.4f), -4.5f, 3);
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -26.45f, -4.06f, 2.50f, param: 0.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -23.95f, -4.06f, 4.50f, param: 1.60f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -19.45f, -2.46f, 2.00f, param: 0.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -17.45f, -2.46f, 5.00f, param: -1.70f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -12.45f, -4.16f, 3.00f, param: 1.00f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -9.45f, -3.16f, 2.00f, param: 0.55f));
             l.Add(PieceDef.Make(PieceKind.Conveyor, -5.8f, -2.05f, 2.1f, 0.32f, param: 1.5f));
             l.Add(PieceDef.Make(PieceKind.Switch, -5.8f, -1.72f, id: 0));
             l.Add(PieceDef.Make(PieceKind.Seesaw, -2.8f, -1.25f, 2.2f, 0.22f));

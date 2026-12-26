@@ -206,7 +206,7 @@ namespace ProjectRivet
         public void CollectOrb(GameObject orb)
         {
             if (orb != null) orb.SetActive(false);
-            Notice("CHARGE ORB  •  +30% POWER", 0.7f);
+            Notice("CHARGE ORB  •  +25% POWER", 0.7f);
             if (orb != null) JuiceFx.FloatText(orb.transform.position + Vector3.up * 0.5f, "+CHARGE", new Color(1f, 0.78f, 0.15f));
         }
 
@@ -298,7 +298,7 @@ namespace ProjectRivet
             pickup.SetActive(false);
             audioSys.PlayCoin();
             JuiceFx.Sparkle(pickup.transform.position);
-            Notice("+1 ENERGY COIN  •  +30% POWER", 0.7f);
+            Notice("+1 ENERGY COIN  •  +10% POWER", 0.7f);
             RefreshHud();
         }
 

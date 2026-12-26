@@ -352,25 +352,36 @@ namespace ProjectRivet
                 float rate;
                 if (climb > 0.08f)
                 {
-                    rate = -Mathf.Lerp(0.08f, 0.16f, Mathf.Clamp01((climb - 0.08f) / 0.32f));
+                    rate = -Mathf.Lerp(0.22f, 0.38f, Mathf.Clamp01((climb - 0.08f) / 0.32f));
                 }
                 else if (climb < -0.08f && Mathf.Abs(along) > 0.6f)
                 {
                     float gradeFactor = Mathf.Clamp01((-climb - 0.08f) / 0.32f);
                     float speedFactor = Mathf.Clamp01(Mathf.Abs(along) / maxSpeed);
-                    rate = Mathf.Lerp(0.12f, 0.22f, gradeFactor) * Mathf.Lerp(0.5f, 1f, speedFactor);
+                    rate = Mathf.Lerp(0.14f, 0.24f, gradeFactor) * Mathf.Lerp(0.6f, 1f, speedFactor);
                 }
-                else rate = -0.02f;
+                else rate = -0.03f;
                 energy = Mathf.Clamp(energy + rate * stats.BatteryMax * dt, 0f, stats.BatteryMax);
                 regenActive = rate > 0f;
                 if (stalled) director?.FlashBatteryEmpty();
             }
             else
             {
-                regenActive = false;
                 // Coast: gentle rolling resistance; on slopes gravity naturally pulls downhill.
                 along = Mathf.MoveTowards(along, 0f, 3f * dt);
                 along -= roadTangent.y * 9.81f * 0.35f * dt;
+                // Coasting downhill on a sloped road still regenerates power.
+                float velDir = along >= 0f ? 1f : -1f;
+                float coastClimb = roadGrade * velDir;
+                regenActive = false;
+                if (coastClimb < -0.08f && Mathf.Abs(along) > 0.5f)
+                {
+                    float gradeFactor = Mathf.Clamp01((-coastClimb - 0.08f) / 0.32f);
+                    float speedFactor = Mathf.Clamp01(Mathf.Abs(along) / maxSpeed);
+                    float rate = Mathf.Lerp(0.14f, 0.24f, gradeFactor) * Mathf.Lerp(0.6f, 1f, speedFactor);
+                    energy = Mathf.Min(stats.BatteryMax, energy + rate * stats.BatteryMax * dt);
+                    regenActive = true;
+                }
             }
 
             Vector2 v = t * along;
@@ -419,7 +430,7 @@ namespace ProjectRivet
         public void TryFlap()
         {
             if (frozen || Time.time - lastFlap < FlapCooldown) return;
-            float flapCost = stats.BatteryMax * 0.22f;
+            float flapCost = stats.BatteryMax * 0.30f;
             if (energy < flapCost)
             {
                 director?.FlashBatteryEmpty();
@@ -459,7 +470,8 @@ namespace ProjectRivet
             else if (stats != null) energy = Mathf.Min(stats.BatteryMax, energy + amount * stats.BatteryMax);
         }
 
-        public const float PickupRecharge = 0.30f;
+        public const float PickupRecharge = 0.10f;
+        public const float OrbRecharge = 0.25f;
 
         // Coins and charge orbs add +30% power (capped at 100%).
         public void AddPickupPower()
@@ -469,7 +481,7 @@ namespace ProjectRivet
 
         public void ApplyOrbBoost()
         {
-            AddPickupPower();
+            if (stats != null) energy = Mathf.Min(stats.BatteryMax, energy + OrbRecharge * stats.BatteryMax);
             Vector3 v = Body.linearVelocity;
             v.y = Mathf.Max(v.y, 0f) + 2.4f;
             v.x += Facing * 1.2f;
@@ -489,9 +501,9 @@ namespace ProjectRivet
         {
             if (frozen || Body == null || stats == null) return;
             if (Time.time - lastBoost < 0.55f) return;
-            if (energy < stats.BatteryMax * 0.28f) { director?.FlashBatteryEmpty(); return; }
+            if (energy < stats.BatteryMax * 0.35f) { director?.FlashBatteryEmpty(); return; }
             lastBoost = Time.time;
-            energy = Mathf.Max(0f, energy - stats.BatteryMax * 0.28f);
+            energy = Mathf.Max(0f, energy - stats.BatteryMax * 0.35f);
             Vector3 v = Body.linearVelocity;
             v.x = Facing * Mathf.Max(Mathf.Abs(v.x) + 4.2f, stats.LaunchSpeed * 1.15f);
             v.y = Mathf.Max(v.y, 0f) + 1.1f;
