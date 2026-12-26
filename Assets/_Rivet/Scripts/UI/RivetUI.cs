@@ -119,8 +119,12 @@ namespace ProjectRivet
                 "WATTS EARNED  " + coins + "      BALANCE  " + wallet;
         }
 
-        public void ShowFail(int attempts)
+        public void ShowFail(int attempts, string reason = "OFF THE ROAD")
         {
+            Transform titleT = fail != null ? fail.transform.Find("Card/Title") : null;
+            if (titleT != null) titleT.GetComponent<Text>().text = "FAILED  /  CRASHED";
+            Transform reasonT = fail != null ? fail.transform.Find("Card/Reason") : null;
+            if (reasonT != null) reasonT.GetComponent<Text>().text = reason + "   •   Press R, Space or Enter to retry";
             HidePlayUi();
             fail.SetActive(true);
             fail.transform.Find("Card/Detail").GetComponent<Text>().text =
@@ -174,7 +178,7 @@ namespace ProjectRivet
                 if (regenBadge.gameObject.activeSelf != regen) regenBadge.gameObject.SetActive(regen);
                 if (regen)
                 {
-                    float pulse = 0.7f + 0.3f * Mathf.Sin(Time.unscaledTime * 8f);
+                    float pulse = 0.85f + 0.15f * Mathf.Sin(Time.unscaledTime * 8f);
                     regenBadge.color = new Color(0.13f, 0.77f, 0.37f, pulse);
                 }
             }
@@ -291,13 +295,15 @@ namespace ProjectRivet
             hud = Panel(safe, "HUD", new Color(0f, 0f, 0f, 0f));
             RectTransform top = Bar(hud.transform, "Top Bar", true);
             hudTitle = Label(top, "Title", "FLAP N CHARGE", font, 28, TextAnchor.MiddleLeft,
-                new Vector2(-620f, 18f), new Vector2(700f, 36f), Color.white);
+                new Vector2(-560f, 18f), new Vector2(700f, 36f), Color.white);
             hudStatus = Label(top, "Status", "SWITCHES  0/0", font, 20, TextAnchor.MiddleLeft,
-                new Vector2(-620f, -18f), new Vector2(700f, 30f), Hex("7DD3FC"));
+                new Vector2(-560f, -18f), new Vector2(700f, 30f), Hex("7DD3FC"));
             hudCoins = Label(top, "Coins", "COINS  0/0", font, 20, TextAnchor.MiddleRight,
                 new Vector2(520f, 16f), new Vector2(280f, 30f), Color.white);
-            batteryLabel = Label(top, "Battery Label", "100%", font, 18, TextAnchor.MiddleRight,
-                new Vector2(520f, -16f), new Vector2(280f, 26f), Hex("FDE68A"));
+            // Crisp white battery percentage right beside the lightning-bolt power bar.
+            batteryLabel = Label(top, "Battery Label", "100%", font, 26, TextAnchor.MiddleLeft,
+                new Vector2(262f, -42f), new Vector2(100f, 34f), Color.white);
+            batteryLabel.fontStyle = FontStyle.Bold;
             missionLabel = Label(hud.transform, "Mission Dist", "HYPERCHARGER  •  --", font, 20,
                 TextAnchor.MiddleCenter, new Vector2(0f, 300f), new Vector2(720f, 32f), Crimson);
             missionCallout = Label(hud.transform, "Mission Callout", "MISSION: REACH THE HYPERCHARGER!", font, 28,
@@ -343,8 +349,8 @@ namespace ProjectRivet
             boltIcon.preserveAspect = true;
             boltIcon.raycastTarget = false;
             boltIcon.color = Color.white;
-            regenBadge = Label(top, "Regen Badge", "+REGEN", font, 18, TextAnchor.MiddleCenter,
-                new Vector2(236f, -42f), new Vector2(110f, 28f), Hex("22C55E"));
+            regenBadge = Label(top, "Regen Badge", "+REGEN", font, 24, TextAnchor.MiddleCenter,
+                new Vector2(392f, -42f), new Vector2(140f, 34f), Hex("22C55E"));
             regenBadge.fontStyle = FontStyle.Bold;
             regenBadge.gameObject.SetActive(false);
             batteryFill.type = Image.Type.Filled;
@@ -451,7 +457,9 @@ namespace ProjectRivet
             pointerRt.gameObject.SetActive(offscreen);
             if (!offscreen) return;
             float x = Mathf.Clamp(viewport.x, 0.06f, 0.94f);
-            float y = Mathf.Clamp(viewport.y, 0.12f, 0.88f);
+            // Keep the offscreen arrow clear of the top-right RETRY / PAUSE / MUTE buttons.
+            float y = Mathf.Clamp(viewport.y, 0.12f, 0.70f);
+            if (viewport.x > 0.55f) y = Mathf.Min(y, 0.66f);
             pointerRt.anchorMin = pointerRt.anchorMax = new Vector2(x, y);
             pointerRt.anchoredPosition = Vector2.zero;
             float ang = Mathf.Atan2(viewport.y - 0.5f, viewport.x - 0.5f) * Mathf.Rad2Deg;
@@ -685,16 +693,17 @@ namespace ProjectRivet
         {
             fail = Panel(safe, "Fail", ObsidianDeep);
             RectTransform card = StretchCard(fail.transform, "Card");
-            Label(card, "Title", "TRY ANOTHER LINE", font, 36, TextAnchor.MiddleCenter,
-                new Vector2(0f, 140f), new Vector2(560f, 50f), Snow);
-            Label(card, "Detail", "", font, 22, TextAnchor.MiddleCenter,
-                new Vector2(0f, 70f), new Vector2(540f, 40f), Silver);
-            TextButton(card, font, "RETRY", new Vector2(0f, -10f), new Vector2(260f, 58f),
-                Crimson).onClick.AddListener(() => game.RetryLevel());
-            TextButton(card, font, "STUCK?", new Vector2(0f, -90f), new Vector2(260f, 52f),
-                Crimson).onClick.AddListener(() => { fail.SetActive(false); ShowStuck(true); });
-            TextButton(card, font, "LEVEL SELECT", new Vector2(0f, -160f), new Vector2(260f, 52f),
+            Label(card, "Title", "FAILED  /  CRASHED", font, 44, TextAnchor.MiddleCenter,
+                new Vector2(0f, 150f), new Vector2(700f, 60f), Snow).fontStyle = FontStyle.Bold;
+            Label(card, "Reason", "OFF THE ROAD", font, 22, TextAnchor.MiddleCenter,
+                new Vector2(0f, 92f), new Vector2(700f, 36f), Hex("F87171"));
+            Label(card, "Detail", "", font, 20, TextAnchor.MiddleCenter,
+                new Vector2(0f, 52f), new Vector2(540f, 34f), Silver);
+            TextButton(card, font, "RETRY", new Vector2(0f, -30f), new Vector2(340f, 76f),
+                ElectricBlue).onClick.AddListener(() => game.RetryLevel());
+            TextButton(card, font, "LEVELS", new Vector2(0f, -130f), new Vector2(340f, 64f),
                 Slate).onClick.AddListener(() => game.ReturnToMenu());
+            card.Find("RETRY/Label").GetComponent<Text>().fontStyle = FontStyle.Bold;
             fail.SetActive(false);
         }
 

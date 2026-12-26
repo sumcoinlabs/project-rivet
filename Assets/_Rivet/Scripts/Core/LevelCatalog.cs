@@ -14,19 +14,33 @@ namespace ProjectRivet
         public static LevelDefinition Get(int index)
         {
             index = Mathf.Clamp(index, 0, SaveData.LevelCount - 1);
+            LevelDefinition built;
             switch (index)
             {
-                case 0: return ParkingDeck();
-                case 1: return RelayRun();
-                case 2: return SpringCircuit();
-                case 3: return ConveyorWash();
-                case 4: return SwitchbackPlaza();
-                case 5: return FanTunnel();
-                case 6: return SeesawOverpass();
-                case 7: return BumperPinball();
-                case 8: return LiftTower();
-                default: return GrandHypercharger();
+                case 0: built = ParkingDeck(); break;
+                case 1: built = RelayRun(); break;
+                case 2: built = SpringCircuit(); break;
+                case 3: built = ConveyorWash(); break;
+                case 4: built = SwitchbackPlaza(); break;
+                case 5: built = FanTunnel(); break;
+                case 6: built = SeesawOverpass(); break;
+                case 7: built = BumperPinball(); break;
+                case 8: built = LiftTower(); break;
+                default: built = GrandHypercharger(); break;
             }
+            // Give the player room to flap back up after dropping off a ledge: death only once the car
+            // falls ~5.5 units below the lowest road or platform in the level.
+            float lowest = float.MaxValue;
+            foreach (PieceDef piece in built.Pieces)
+            {
+                if (piece.Kind == PieceKind.RoadSlope)
+                    lowest = Mathf.Min(lowest, Mathf.Min(piece.Y, piece.Y + piece.Param));
+                else if (piece.Kind == PieceKind.Platform || piece.Kind == PieceKind.Conveyor || piece.Kind == PieceKind.Elevator
+                    || piece.Kind == PieceKind.Bridge || piece.Kind == PieceKind.Seesaw || piece.Kind == PieceKind.Checkpoint)
+                    lowest = Mathf.Min(lowest, piece.Y);
+            }
+            if (lowest < float.MaxValue) built.KillY = Mathf.Min(built.KillY, lowest - 5.5f);
+            return built;
         }
 
         private static LevelDefinition Base(int i, string hint, Vector2 spawn, Vector2 goal,
