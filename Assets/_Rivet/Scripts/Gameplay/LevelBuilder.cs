@@ -39,8 +39,22 @@ namespace ProjectRivet
             Visual(runtime, "Backdrop", "backdrop_day", new Vector3(midX, 0.6f, 2.6f), span, 12.2f, -100);
             AddBounds(runtime, level);
 
-            foreach (PieceDef piece in level.Pieces)
+            for (int pieceIndex = 0; pieceIndex < level.Pieces.Count; pieceIndex++)
             {
+                PieceDef piece = level.Pieces[pieceIndex];
+                if (piece.Kind == PieceKind.RoadSlope)
+                {
+                    // Merge consecutive road segments into one continuous, snag-free surface.
+                    var chain = new List<PieceDef>();
+                    while (pieceIndex < level.Pieces.Count && level.Pieces[pieceIndex].Kind == PieceKind.RoadSlope)
+                    {
+                        chain.Add(level.Pieces[pieceIndex]);
+                        pieceIndex++;
+                    }
+                    pieceIndex--;
+                    AddRoad(runtime, chain);
+                    continue;
+                }
                 switch (piece.Kind)
                 {
                     case PieceKind.Platform: AddPlatform(runtime, piece, "platform"); break;
@@ -84,6 +98,89 @@ namespace ProjectRivet
             GameObject bound = Invisible("Safety bound", pos, size);
             bound.layer = GameManager.SolidLayer;
             runtime.Objects.Add(bound);
+        }
+
+        private void AddRoad(LevelRuntime runtime, List<PieceDef> chain)
+        {
+            var pts = new List<Vector2>();
+            foreach (PieceDef seg in chain)
+            {
+                Vector2 a = new Vector2(seg.X, seg.Y);
+                Vector2 b = new Vector2(seg.X + Mathf.Max(0.3f, seg.W), seg.Y + seg.Param);
+                if (pts.Count == 0) pts.Add(a);
+                else if ((pts[pts.Count - 1] - a).sqrMagnitude > 0.0004f) pts.Add(a);
+                pts.Add(b);
+            }
+            const float depth = 0.42f;
+            int n = pts.Count;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            float dist = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                if (i > 0) dist += Vector2.Distance(pts[i - 1], pts[i]);
+                verts.Add(new Vector3(pts[i].x, pts[i].y, 0f));
+                verts.Add(new Vector3(pts[i].x, pts[i].y - depth, 0f));
+                uvs.Add(new Vector2(dist / 2.2f, 1f));
+                uvs.Add(new Vector2(dist / 2.2f, 0f));
+            }
+            for (int i = 0; i < n - 1; i++)
+            {
+                int t0 = i * 2, b0 = i * 2 + 1, t1 = i * 2 + 2, b1 = i * 2 + 3;
+                tris.Add(t0); tris.Add(t1); tris.Add(b0);
+                tris.Add(t1); tris.Add(b1); tris.Add(b0);
+                tris.Add(t0); tris.Add(b0); tris.Add(t1);
+                tris.Add(t1); tris.Add(b0); tris.Add(b1);
+            }
+            Mesh mesh = new Mesh { name = "Road" };
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+
+            GameObject road = new GameObject("Drivable road");
+            road.layer = GameManager.SolidLayer;
+            road.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer mr = road.AddComponent<MeshRenderer>();
+            Shader shader = Shader.Find("Sprites/Default");
+            Material mat = new Material(shader != null ? shader : Shader.Find("Unlit/Texture"));
+            Sprite tex = artwork("road_asphalt");
+            if (tex != null) mat.mainTexture = tex.texture;
+            mat.color = Color.white;
+            mr.sharedMaterial = mat;
+            mr.sortingOrder = 2;
+            materials?.Add(mat);
+
+            // Solid collision: one thin rotated box per segment, overlapped at joints so wheels never catch.
+            for (int i = 0; i < n - 1; i++)
+            {
+                Vector2 a = pts[i], b = pts[i + 1];
+                Vector2 d = b - a;
+                float len = d.magnitude;
+                if (len < 0.01f) continue;
+                Vector2 dir = d / len;
+                Vector2 nrm = new Vector2(-dir.y, dir.x);
+                if (nrm.y < 0f) nrm = -nrm;
+                float overlap = 0.12f;
+                Vector2 mid = (a + b) * 0.5f - nrm * (depth * 0.5f);
+                GameObject seg = new GameObject("Road segment");
+                seg.layer = GameManager.SolidLayer;
+                seg.transform.position = new Vector3(mid.x, mid.y, 0f);
+                seg.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+                BoxCollider box = seg.AddComponent<BoxCollider>();
+                box.size = new Vector3(len + overlap * 2f, depth, 0.85f);
+                PhysicsMaterial smooth = new PhysicsMaterial("Road glide");
+                smooth.staticFriction = 0.25f;
+                smooth.dynamicFriction = 0.2f;
+                smooth.frictionCombine = PhysicsMaterialCombine.Minimum;
+                smooth.bounciness = 0f;
+                box.material = smooth;
+                seg.AddComponent<RoadSurface>();
+                seg.transform.SetParent(road.transform, true);
+            }
+            runtime.Objects.Add(road);
         }
 
         private void AddPlatform(LevelRuntime runtime, PieceDef p, string art)
@@ -292,9 +389,12 @@ namespace ProjectRivet
             rb.constraints = RigidbodyConstraints.FreezePositionZ |
                              RigidbodyConstraints.FreezeRotationX |
                              RigidbodyConstraints.FreezeRotationY;
-            BoxCollider box = car.AddComponent<BoxCollider>();
-            box.size = new Vector3(1.18f, 0.50f, 0.64f);
-            box.center = new Vector3(0f, -0.04f, 0f);
+            // Capsule along X: rounded nose and tail glide over road slope joints without snagging.
+            CapsuleCollider box = car.AddComponent<CapsuleCollider>();
+            box.direction = 0;
+            box.radius = 0.27f;
+            box.height = 1.18f;
+            box.center = new Vector3(0f, -0.02f, 0f);
             PhysicsMaterial grip = new PhysicsMaterial("EV grip");
             grip.staticFriction = 0.78f;
             grip.dynamicFriction = 0.68f;
@@ -379,4 +479,10 @@ namespace ProjectRivet
             return result;
         }
     }
+}
+
+namespace ProjectRivet
+{
+    // Marker on drivable highway colliders: enables slope-following drive, uphill drain, and downhill regen.
+    public sealed class RoadSurface : MonoBehaviour { }
 }

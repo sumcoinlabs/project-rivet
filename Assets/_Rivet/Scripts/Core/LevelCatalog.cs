@@ -54,16 +54,24 @@ namespace ProjectRivet
 
         private static LevelDefinition ParkingDeck()
         {
-            var l = Base(0, "SPACE / TAP to flap toward the Hypercharger. Land checkpoints to refill.",
-                new Vector2(-8.4f, -1.62f), new Vector2(24.6f, 0.42f),
+            var l = Base(0, "Drive the coastal highway: arrows drive, climbs drain power, downhills regen. Launch off the ramp!",
+                new Vector2(-9.3f, -1.45f), new Vector2(24.6f, 0.42f),
                 new Vector2(-10.2f, -3.6f), new Vector2(27.4f, 4.2f), -4.1f, 1);
-            l.Add(PieceDef.Make(PieceKind.Platform, -8.4f, -2.12f, 2.6f));
-            l.Add(PieceDef.Make(PieceKind.Platform, -5.2f, -1.55f, 1.9f));
-            l.Add(PieceDef.Make(PieceKind.Platform, -2.2f, -0.95f, 1.9f));
+            // Highway roller: flat start, uphill climb, crest, downhill regen, launch ramp.
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -10.2f, -1.98f, 1.4f, param: 0f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -8.8f, -1.98f, 2.6f, param: 0.85f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -6.2f, -1.13f, 1.2f, param: 0f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -5.0f, -1.13f, 2.4f, param: -0.8f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -2.6f, -1.93f, 1.4f, param: 0.6f));
+            l.Add(PieceDef.Make(PieceKind.Fan, -0.6f, -0.6f, 1.3f, 2.2f, param: 6.6f));
+            l.Add(PieceDef.Make(PieceKind.Coin, -0.6f, 0.9f));
+            l.Add(PieceDef.Make(PieceKind.Coin, -6.2f, -0.45f));
             l.Add(PieceDef.Make(PieceKind.Checkpoint, 1.0f, -0.55f, 1.7f));
             l.Add(PieceDef.Make(PieceKind.Platform, 1.0f, -0.85f, 1.9f));
-            l.Add(PieceDef.Make(PieceKind.Platform, 4.2f, -0.25f, 1.8f));
-            l.Add(PieceDef.Make(PieceKind.Switch, 4.2f, 0.08f, id: 0));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, 2.0f, -0.71f, 1.2f, param: -0.05f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, 3.2f, -0.76f, 2.0f, param: -0.5f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, 5.2f, -1.26f, 1.0f, param: 0f));
+            l.Add(PieceDef.Make(PieceKind.Switch, 4.2f, -0.68f, id: 0));
             l.Add(PieceDef.Make(PieceKind.Spring, 6.6f, 0.15f));
             l.Add(PieceDef.Make(PieceKind.Platform, 8.6f, 0.85f, 1.7f));
             l.Add(PieceDef.Make(PieceKind.Checkpoint, 11.4f, 0.55f, 1.7f));
@@ -79,7 +87,6 @@ namespace ProjectRivet
             l.Add(PieceDef.Make(PieceKind.Coin, -3.6f, -0.35f));
             l.Add(PieceDef.Make(PieceKind.Coin, 8.6f, 1.45f));
             l.Add(PieceDef.Make(PieceKind.Coin, 17.4f, 0.85f));
-            l.Add(PieceDef.Make(PieceKind.Cone, -7.2f, -1.82f));
             l.Add(PieceDef.Make(PieceKind.Goal, 24.6f, 0.55f));
             return l;
         }
@@ -89,7 +96,9 @@ namespace ProjectRivet
             var l = Base(1, "Hit both relay switches. Checkpoints refill your power.",
                 new Vector2(-8.5f, -1.85f), new Vector2(25.2f, 0.85f),
                 new Vector2(-10.4f, -3.7f), new Vector2(28f, 4.6f), -4.2f, 2);
-            l.Add(PieceDef.Make(PieceKind.Platform, -8.5f, -2.28f, 2.4f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -10.0f, -2.14f, 1.2f, param: 0f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -8.8f, -2.14f, 2.2f, param: 0.7f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -6.6f, -1.44f, 1.0f, param: -0.25f));
             l.Add(PieceDef.Make(PieceKind.Platform, -5.4f, -1.55f, 1.7f));
             l.Add(PieceDef.Make(PieceKind.Switch, -5.4f, -1.22f, id: 0));
             l.Add(PieceDef.Make(PieceKind.Platform, -2.4f, -0.75f, 1.7f));
@@ -155,7 +164,9 @@ namespace ProjectRivet
             var l = Base(3, "Conveyors shove you around. Hit the plate to reverse the last belt.",
                 new Vector2(-8.6f, -1.85f), new Vector2(25.6f, 0.85f),
                 new Vector2(-10.4f, -3.7f), new Vector2(28.4f, 4.6f), -4.2f, 1);
-            l.Add(PieceDef.Make(PieceKind.Platform, -8.6f, -2.25f, 2.3f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -10.0f, -2.11f, 1.2f, param: 0f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -8.8f, -2.11f, 2.0f, param: 0.6f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -6.8f, -1.51f, 0.6f, param: -0.1f));
             l.Add(PieceDef.Make(PieceKind.Conveyor, -5.6f, -1.55f, 2.2f, 0.32f, param: 1.6f));
             l.Add(PieceDef.Make(PieceKind.Plate, -5.6f, -1.22f, 1.1f, 0.18f, id: 10));
             l.Add(PieceDef.Make(PieceKind.Conveyor, -2.4f, -0.85f, 2.1f, 0.32f, param: -1.7f, link: 10));
@@ -219,7 +230,9 @@ namespace ProjectRivet
             var l = Base(5, "Flap into the updraft shafts. Coins and charge orbs restore power.",
                 new Vector2(-8.4f, -2.15f), new Vector2(25.6f, 3.65f),
                 new Vector2(-10.2f, -3.9f), new Vector2(28.4f, 7.2f), -4.4f, 1);
-            l.Add(PieceDef.Make(PieceKind.Platform, -8.4f, -2.55f, 2.3f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -10.0f, -2.41f, 1.2f, param: 0f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -8.8f, -2.41f, 2.0f, param: 0.55f));
+            l.Add(PieceDef.Make(PieceKind.RoadSlope, -6.8f, -1.86f, 0.7f, param: 0.25f));
             l.Add(PieceDef.Make(PieceKind.Platform, -5.4f, -1.85f, 1.6f));
             l.Add(PieceDef.Make(PieceKind.Fan, -3.2f, -0.25f, 1.35f, 2.4f, param: 7.4f));
             l.Add(PieceDef.Make(PieceKind.Platform, -3.2f, -2.15f, 1.4f));

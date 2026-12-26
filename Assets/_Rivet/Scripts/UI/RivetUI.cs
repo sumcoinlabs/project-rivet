@@ -23,6 +23,7 @@ namespace ProjectRivet
         private Text hudTitle, hudStatus, hudCoins, hudNotice, batteryLabel;
         private Image batteryFill;
         private Image boltIcon;
+        private Text regenBadge;
         private Text muteLabel;
         private Text missionLabel, missionCallout, controlOverlay, hintStrip, pointerLabel;
         private RectTransform pointerRt;
@@ -167,6 +168,16 @@ namespace ProjectRivet
             }
             if (batteryLabel != null) batteryLabel.text = Mathf.RoundToInt(battery * 100f) + "%";
             if (muteLabel != null) muteLabel.text = muted ? "UNMUTE" : "MUTE";
+            if (regenBadge != null)
+            {
+                bool regen = game != null && game.Car != null && game.Car.RegenActive;
+                if (regenBadge.gameObject.activeSelf != regen) regenBadge.gameObject.SetActive(regen);
+                if (regen)
+                {
+                    float pulse = 0.7f + 0.3f * Mathf.Sin(Time.unscaledTime * 8f);
+                    regenBadge.color = new Color(0.13f, 0.77f, 0.37f, pulse);
+                }
+            }
         }
 
         private void OnGateDone()
@@ -332,6 +343,10 @@ namespace ProjectRivet
             boltIcon.preserveAspect = true;
             boltIcon.raycastTarget = false;
             boltIcon.color = Color.white;
+            regenBadge = Label(top, "Regen Badge", "+REGEN", font, 18, TextAnchor.MiddleCenter,
+                new Vector2(236f, -42f), new Vector2(110f, 28f), Hex("22C55E"));
+            regenBadge.fontStyle = FontStyle.Bold;
+            regenBadge.gameObject.SetActive(false);
             batteryFill.type = Image.Type.Filled;
             batteryFill.fillMethod = Image.FillMethod.Horizontal;
             batteryFill.fillAmount = 1f;
