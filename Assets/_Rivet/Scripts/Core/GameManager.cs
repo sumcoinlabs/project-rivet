@@ -98,7 +98,9 @@ namespace ProjectRivet
         {
             if (sceneCamera == null) return;
             float aspect = Mathf.Max(0.1f, (float)Screen.width / Mathf.Max(1, Screen.height));
-            sceneCamera.orthographicSize = Mathf.Max(4.2f, 6.8f / aspect);
+            // Wide phone landscape: keep the view tight so the car, road, coins and charger read bold.
+            float size = aspect >= 1.9f ? Mathf.Clamp(6.8f / aspect * 1.25f, 4.0f, 4.6f) : Mathf.Max(4.2f, 6.8f / aspect);
+            sceneCamera.orthographicSize = size;
         }
 
         public Sprite GetArt(string name) => Artwork(name);
@@ -231,13 +233,13 @@ namespace ProjectRivet
             runtime = null;
         }
 
-        public int TouchSteer { get; private set; }
+        public float TouchSteer { get; private set; }
         private bool boostRequested;
         private LineRenderer aimGlow;
 
         public void RegisterAimGlow(LineRenderer glow) => aimGlow = glow;
         public void FlashBatteryEmpty() => ui?.FlashBatteryEmpty();
-        public void SetTouchSteer(int dir) => TouchSteer = dir;
+        public void SetTouchSteer(float dir) => TouchSteer = Mathf.Clamp(dir, -1f, 1f);
         public void RequestBoost() => boostRequested = true;
         private bool flapRequested;
         public void RequestFlap() => flapRequested = true;

@@ -6,6 +6,12 @@ namespace ProjectRivet
 {
     public sealed class AgeTermsGate : MonoBehaviour
     {
+        private RectTransform gateCard;
+        public void FitToCanvas(float fit)
+        {
+            if (gateCard != null) gateCard.localScale = new Vector3(fit, fit, 1f);
+        }
+
         private GameObject root;
         private Toggle terms;
         private Toggle ageSixteen;
@@ -19,6 +25,7 @@ namespace ProjectRivet
             onDone = completed;
             root = RivetUI.Panel(canvas, "Age Terms Gate", RivetUI.ObsidianDeep);
             RectTransform card = RivetUI.StretchCard(root.transform, "Gate Card");
+            gateCard = card;
             RivetUI.Label(card, "Title", "FLAP N CHARGE", font, 42, TextAnchor.MiddleCenter,
                 new Vector2(0f, 240f), new Vector2(780f, 60f), RivetUI.Snow);
             RivetUI.Label(card, "Body",
