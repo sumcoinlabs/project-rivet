@@ -111,7 +111,7 @@ namespace ProjectRivet
                 else if ((pts[pts.Count - 1] - a).sqrMagnitude > 0.0004f) pts.Add(a);
                 pts.Add(b);
             }
-            const float depth = 0.42f;
+            const float depth = 0.78f;
             int n = pts.Count;
             var verts = new List<Vector3>();
             var uvs = new List<Vector2>();
