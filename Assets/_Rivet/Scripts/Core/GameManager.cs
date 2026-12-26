@@ -34,13 +34,14 @@ namespace ProjectRivet
         private bool hintVisible;
         private int lastStars;
         private int lastRunCoins;
-        private bool hasCheckpoint;
-        private Vector3 checkpointPos;
         private float missionUntil;
 
         public bool IsActive => playing && !failed && !won && !paused && (ads == null || !ads.IsShowing);
         public bool IsWon => won;
         public WingoController Car => runtime != null ? runtime.Car : null;
+        public int CurrentLevelIndex => levelIndex;
+        public bool IsFailed => failed;
+        private float failedAt = -10f;
 
         public static GameManager EnsureExists()
         {
@@ -167,7 +168,6 @@ namespace ProjectRivet
             playing = true;
             hintVisible = false;
             coins = 0;
-            hasCheckpoint = false;
             activeSwitches.Clear();
             links.Clear();
             levelIndex = Mathf.Clamp(next, 0, SaveData.LevelCount - 1);
@@ -183,6 +183,20 @@ namespace ProjectRivet
             missionUntil = Time.unscaledTime + 1.15f;
             Notice("MISSION: REACH THE HYPERCHARGER!", 1.15f);
             RefreshHud();
+            SnapCameraToCar();
+        }
+
+        // Retry / reload must put the camera straight back on the car (no lerp from the crash site).
+        private void SnapCameraToCar()
+        {
+            if (sceneCamera == null || runtime == null || runtime.Car == null || level == null) return;
+            FitCamera();
+            Vector3 p = runtime.Car.transform.position;
+            float halfH = sceneCamera.orthographicSize;
+            float halfW = halfH * sceneCamera.aspect;
+            float x = Mathf.Clamp(p.x + 1.2f, level.CamMin.x + halfW * 0.15f, level.CamMax.x - halfW * 0.15f);
+            float y = Mathf.Clamp(p.y + 0.4f, level.CamMin.y + halfH * 0.35f, level.CamMax.y - halfH * 0.2f);
+            sceneCamera.transform.position = new Vector3(x, y, -20f);
         }
 
         public void NotifyPlayerMoved()
@@ -197,8 +211,6 @@ namespace ProjectRivet
 
         public void ActivateCheckpoint(Vector3 at)
         {
-            hasCheckpoint = true;
-            checkpointPos = at;
             Notice("CHECKPOINT  •  BATTERY 100%", 1.4f);
             JuiceFx.FloatText(at + Vector3.up * 0.8f, "CHECKPOINT", new Color(0.2f, 0.85f, 0.45f));
         }
@@ -220,7 +232,6 @@ namespace ProjectRivet
 
         public int TouchSteer { get; private set; }
         private bool boostRequested;
-        private float respawnLockUntil = -1f;
         private LineRenderer aimGlow;
 
         public void RegisterAimGlow(LineRenderer glow) => aimGlow = glow;
@@ -329,28 +340,19 @@ namespace ProjectRivet
 
         public void Fail()
         {
+            FailLevel("OFF THE ROAD");
+        }
+
+        // Definitive death: freeze the car where it fell, play the crash sound, and show the FAILED panel.
+        public void FailLevel(string reason)
+        {
             if (!IsActive) return;
-            if (Time.time < respawnLockUntil) return;
-            if (hasCheckpoint && runtime != null && runtime.Car != null)
-            {
-                respawnLockUntil = Time.time + 1.0f;
-                runtime.Car.Respawn(checkpointPos + Vector3.up * 0.6f);
-                Notice("RESPAWNED AT CHECKPOINT", 1.4f);
-                return;
-            }
-            // Before any checkpoint, a fall respawns at the start pad instead of trapping the car.
-            if (runtime != null && runtime.Car != null && level != null)
-            {
-                respawnLockUntil = Time.time + 1.0f;
-                runtime.Car.Respawn(new Vector3(level.Spawn.x, level.Spawn.y + 0.35f, 0f));
-                Notice("BACK TO START", 1.2f);
-                return;
-            }
             failed = true;
+            failedAt = Time.unscaledTime;
             if (runtime != null && runtime.Car != null) runtime.Car.Freeze();
             audioSys.PlayFail();
-            Notice("OUT OF BOUNDS", 2f);
-            ui.ShowFail(SaveData.GetAttempts(levelIndex));
+            Notice(reason, 1.5f);
+            ui.ShowFail(SaveData.GetAttempts(levelIndex), reason);
         }
 
         public void TogglePause()
@@ -486,7 +488,14 @@ namespace ProjectRivet
 
         private void Update()
         {
-            if (Keyboard.current != null && playing)
+            if (Keyboard.current != null && playing && failed)
+            {
+                Keyboard fk = Keyboard.current;
+                if (Time.unscaledTime - failedAt >= 0.35f &&
+                    (fk.rKey.wasPressedThisFrame || fk.spaceKey.wasPressedThisFrame || fk.enterKey.wasPressedThisFrame || fk.numpadEnterKey.wasPressedThisFrame))
+                    RetryLevel();
+            }
+            else if (Keyboard.current != null && playing)
             {
                 if (Keyboard.current.rKey.wasPressedThisFrame) RetryLevel();
                 if (Keyboard.current.escapeKey.wasPressedThisFrame) TogglePause();
@@ -519,7 +528,7 @@ namespace ProjectRivet
                 float look = Mathf.Clamp(vx * 0.28f, -2.6f, 2.6f);
                 if (Mathf.Abs(vx) < 0.4f) look = runtime.Car.Facing * 1.2f;
                 float x = Mathf.Clamp(p.x + look, level.CamMin.x + halfW * 0.15f, level.CamMax.x - halfW * 0.15f);
-                float y = Mathf.Clamp(p.y + 0.4f, level.CamMin.y + halfH * 0.35f, level.CamMax.y - halfH * 0.2f);
+                float y = Mathf.Clamp(p.y + 0.4f, level.KillY + halfH * 0.25f, level.CamMax.y - halfH * 0.2f);
                 target = new Vector3(x, y, -20f);
             }
             sceneCamera.transform.position = Vector3.Lerp(sceneCamera.transform.position, target, Time.unscaledDeltaTime * 4.5f);

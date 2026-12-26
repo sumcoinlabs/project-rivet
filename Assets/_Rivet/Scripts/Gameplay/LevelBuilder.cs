@@ -34,9 +34,7 @@ namespace ProjectRivet
         public LevelRuntime Build(LevelDefinition level, Camera camera)
         {
             var runtime = new LevelRuntime();
-            float midX = (level.CamMin.x + level.CamMax.x) * 0.5f;
-            float span = Mathf.Max(22f, level.CamMax.x - level.CamMin.x + 8f);
-            Visual(runtime, "Backdrop", "backdrop_day", new Vector3(midX, 0.6f, 2.6f), span, 12.2f, -100);
+            LevelBackdrop.Create(runtime, level, camera);
             AddBounds(runtime, level);
 
             for (int pieceIndex = 0; pieceIndex < level.Pieces.Count; pieceIndex++)
@@ -102,85 +100,245 @@ namespace ProjectRivet
 
         private void AddRoad(LevelRuntime runtime, List<PieceDef> chain)
         {
-            var pts = new List<Vector2>();
+            var control = new List<Vector2>();
             foreach (PieceDef seg in chain)
             {
                 Vector2 a = new Vector2(seg.X, seg.Y);
                 Vector2 b = new Vector2(seg.X + Mathf.Max(0.3f, seg.W), seg.Y + seg.Param);
-                if (pts.Count == 0) pts.Add(a);
-                else if ((pts[pts.Count - 1] - a).sqrMagnitude > 0.0004f) pts.Add(a);
-                pts.Add(b);
+                if (control.Count == 0) control.Add(a);
+                else if ((control[control.Count - 1] - a).sqrMagnitude > 0.0004f) control.Add(a);
+                control.Add(b);
             }
-            const float depth = 0.78f;
+            // Round every crest and valley: replace each hard corner with a quadratic curve.
+            List<Vector2> pts = SmoothRoad(control);
+
+            const float asphalt = 0.34f;   // slate asphalt slab thickness
+            const float curb = 0.10f;      // shoulder curb just under the asphalt
             int n = pts.Count;
-            var verts = new List<Vector3>();
-            var uvs = new List<Vector2>();
-            var tris = new List<int>();
-            float dist = 0f;
-            for (int i = 0; i < n; i++)
-            {
-                if (i > 0) dist += Vector2.Distance(pts[i - 1], pts[i]);
-                verts.Add(new Vector3(pts[i].x, pts[i].y, 0f));
-                verts.Add(new Vector3(pts[i].x, pts[i].y - depth, 0f));
-                uvs.Add(new Vector2(dist / 2.2f, 1f));
-                uvs.Add(new Vector2(dist / 2.2f, 0f));
-            }
-            for (int i = 0; i < n - 1; i++)
-            {
-                int t0 = i * 2, b0 = i * 2 + 1, t1 = i * 2 + 2, b1 = i * 2 + 3;
-                tris.Add(t0); tris.Add(t1); tris.Add(b0);
-                tris.Add(t1); tris.Add(b1); tris.Add(b0);
-                tris.Add(t0); tris.Add(b0); tris.Add(t1);
-                tris.Add(t1); tris.Add(b0); tris.Add(b1);
-            }
-            Mesh mesh = new Mesh { name = "Road" };
-            mesh.SetVertices(verts);
-            mesh.SetUVs(0, uvs);
-            mesh.SetTriangles(tris, 0);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
+            float bottom = pts[0].y;
+            for (int i = 1; i < n; i++) bottom = Mathf.Min(bottom, pts[i].y);
+            bottom -= 9f; // embankment runs well below the kill line so the road reads as grounded terrain
+
+            Color earth, earthDark, curbColor;
+            BiomePalette(game.CurrentLevelIndex, out earth, out earthDark, out curbColor);
 
             GameObject road = new GameObject("Drivable road");
             road.layer = GameManager.SolidLayer;
-            road.AddComponent<MeshFilter>().sharedMesh = mesh;
-            MeshRenderer mr = road.AddComponent<MeshRenderer>();
-            Shader shader = Shader.Find("Sprites/Default");
-            Material mat = new Material(shader != null ? shader : Shader.Find("Unlit/Texture"));
-            Sprite tex = artwork("road_asphalt");
-            if (tex != null) mat.mainTexture = tex.texture;
-            mat.color = Color.white;
-            mr.sharedMaterial = mat;
-            mr.sortingOrder = 2;
-            materials?.Add(mat);
 
-            // Solid collision: one thin rotated box per segment, overlapped at joints so wheels never catch.
+            // 1) Grounded embankment / cliff skirt with a vertical gradient and subtle strata.
+            {
+                var v = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
+                for (int i = 0; i < n; i++)
+                {
+                    float top = pts[i].y - asphalt - curb + 0.02f;
+                    v.Add(new Vector3(pts[i].x, top, 0.05f));
+                    v.Add(new Vector3(pts[i].x, bottom, 0.05f));
+                    float strata = 0.94f + 0.06f * Mathf.Sin(pts[i].x * 1.7f);
+                    Color topC = earth * strata; topC.a = 1f;
+                    Color botC = earthDark; botC.a = 1f;
+                    c.Add(topC);
+                    c.Add(botC);
+                }
+                Strip(t, n);
+                MakeMesh(road, "Road embankment", v, null, c, t, -1);
+            }
+            // 2) Shoulder curb.
+            {
+                var v = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
+                for (int i = 0; i < n; i++)
+                {
+                    v.Add(new Vector3(pts[i].x, pts[i].y - asphalt + 0.02f, 0.02f));
+                    v.Add(new Vector3(pts[i].x, pts[i].y - asphalt - curb, 0.02f));
+                    Color c0 = curbColor; c0.a = 1f;
+                    Color c1 = curbColor * 0.8f; c1.a = 1f;
+                    c.Add(c0); c.Add(c1);
+                }
+                Strip(t, n);
+                MakeMesh(road, "Road shoulder", v, null, c, t, 1);
+            }
+            // 3) Sleek dark slate asphalt with thin edge lines and subtle lane dashes.
+            {
+                var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+                float dist = 0f;
+                for (int i = 0; i < n; i++)
+                {
+                    if (i > 0) dist += Vector2.Distance(pts[i - 1], pts[i]);
+                    Vector2 nrm = SurfaceNormal(pts, i);
+                    Vector2 top = pts[i];
+                    Vector2 bot = pts[i] - nrm * (asphalt / Mathf.Max(0.4f, nrm.y));
+                    v.Add(new Vector3(top.x, top.y, 0f));
+                    v.Add(new Vector3(bot.x, bot.y, 0f));
+                    uv.Add(new Vector2(dist / 3.0f, 1f));
+                    uv.Add(new Vector2(dist / 3.0f, 0f));
+                }
+                Strip(t, n);
+                MeshRenderer mr = MakeMesh(road, "Road asphalt", v, uv, null, t, 2);
+                Shader shader = Shader.Find("Sprites/Default");
+                Material mat = new Material(shader != null ? shader : Shader.Find("Unlit/Texture"));
+                mat.mainTexture = AsphaltTexture();
+                mat.color = Color.white;
+                mr.sharedMaterial = mat;
+                materials?.Add(mat);
+            }
+
+            // Solid collision: one rotated box per smoothed sample, overlapped at joints so wheels never catch.
+            PhysicsMaterial smooth = new PhysicsMaterial("Road glide");
+            smooth.staticFriction = 0.25f;
+            smooth.dynamicFriction = 0.2f;
+            smooth.frictionCombine = PhysicsMaterialCombine.Minimum;
+            smooth.bounciness = 0f;
             for (int i = 0; i < n - 1; i++)
             {
                 Vector2 a = pts[i], b = pts[i + 1];
                 Vector2 d = b - a;
                 float len = d.magnitude;
-                if (len < 0.01f) continue;
+                if (len < 0.005f) continue;
                 Vector2 dir = d / len;
                 Vector2 nrm = new Vector2(-dir.y, dir.x);
                 if (nrm.y < 0f) nrm = -nrm;
-                float overlap = 0.12f;
-                Vector2 mid = (a + b) * 0.5f - nrm * (depth * 0.5f);
+                float overlap = 0.08f;
+                Vector2 mid = (a + b) * 0.5f - nrm * (asphalt * 0.5f);
                 GameObject seg = new GameObject("Road segment");
                 seg.layer = GameManager.SolidLayer;
                 seg.transform.position = new Vector3(mid.x, mid.y, 0f);
                 seg.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
                 BoxCollider box = seg.AddComponent<BoxCollider>();
-                box.size = new Vector3(len + overlap * 2f, depth, 0.85f);
-                PhysicsMaterial smooth = new PhysicsMaterial("Road glide");
-                smooth.staticFriction = 0.25f;
-                smooth.dynamicFriction = 0.2f;
-                smooth.frictionCombine = PhysicsMaterialCombine.Minimum;
-                smooth.bounciness = 0f;
+                box.size = new Vector3(len + overlap * 2f, asphalt, 0.85f);
                 box.material = smooth;
                 seg.AddComponent<RoadSurface>();
                 seg.transform.SetParent(road.transform, true);
             }
             runtime.Objects.Add(road);
+        }
+
+        private static Vector2 SurfaceNormal(List<Vector2> pts, int i)
+        {
+            Vector2 d;
+            if (i == 0) d = pts[1] - pts[0];
+            else if (i == pts.Count - 1) d = pts[i] - pts[i - 1];
+            else d = pts[i + 1] - pts[i - 1];
+            if (d.sqrMagnitude < 1e-6f) d = Vector2.right;
+            d.Normalize();
+            Vector2 nrm = new Vector2(-d.y, d.x);
+            if (nrm.y < 0f) nrm = -nrm;
+            return nrm;
+        }
+
+        private static List<Vector2> SmoothRoad(List<Vector2> c)
+        {
+            var o = new List<Vector2>();
+            if (c.Count < 3) { o.AddRange(c); return o; }
+            o.Add(c[0]);
+            for (int i = 1; i < c.Count - 1; i++)
+            {
+                Vector2 prev = c[i - 1], cur = c[i], next = c[i + 1];
+                Vector2 inDir = cur - prev, outDir = next - cur;
+                float lin = inDir.magnitude, lout = outDir.magnitude;
+                if (lin < 0.01f || lout < 0.01f) { o.Add(cur); continue; }
+                inDir /= lin; outDir /= lout;
+                float turn = Mathf.Abs(Mathf.Atan2(inDir.x * outDir.y - inDir.y * outDir.x, Vector2.Dot(inDir, outDir)));
+                if (turn < 0.02f) { o.Add(cur); continue; }
+                float cut = Mathf.Min(1.1f, lin * 0.42f, lout * 0.42f);
+                Vector2 a = cur - inDir * cut;
+                Vector2 b = cur + outDir * cut;
+                const int steps = 10;
+                for (int k = 0; k <= steps; k++)
+                {
+                    float t = k / (float)steps;
+                    // Quadratic bezier a -> cur -> b rounds the corner smoothly.
+                    Vector2 q = (1f - t) * (1f - t) * a + 2f * (1f - t) * t * cur + t * t * b;
+                    if ((o[o.Count - 1] - q).sqrMagnitude > 1e-5f) o.Add(q);
+                }
+            }
+            Vector2 last = c[c.Count - 1];
+            if ((o[o.Count - 1] - last).sqrMagnitude > 1e-5f) o.Add(last);
+            return o;
+        }
+
+        private static void Strip(List<int> t, int n)
+        {
+            for (int i = 0; i < n - 1; i++)
+            {
+                int t0 = i * 2, b0 = i * 2 + 1, t1 = i * 2 + 2, b1 = i * 2 + 3;
+                t.Add(t0); t.Add(t1); t.Add(b0);
+                t.Add(t1); t.Add(b1); t.Add(b0);
+                t.Add(t0); t.Add(b0); t.Add(t1);
+                t.Add(t1); t.Add(b0); t.Add(b1);
+            }
+        }
+
+        private MeshRenderer MakeMesh(GameObject parent, string name, List<Vector3> v, List<Vector2> uv, List<Color> c, List<int> t, int order)
+        {
+            Mesh mesh = new Mesh { name = name };
+            mesh.SetVertices(v);
+            if (uv != null) mesh.SetUVs(0, uv);
+            if (c != null) mesh.SetColors(c);
+            mesh.SetTriangles(t, 0);
+            mesh.RecalculateBounds();
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent.transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer mr = go.AddComponent<MeshRenderer>();
+            mr.sortingOrder = order;
+            if (uv == null)
+            {
+                Shader shader = Shader.Find("Sprites/Default");
+                Material mat = new Material(shader != null ? shader : Shader.Find("Unlit/Color"));
+                mat.color = Color.white;
+                mr.sharedMaterial = mat;
+                materials?.Add(mat);
+            }
+            return mr;
+        }
+
+        private static Texture2D asphaltTex;
+        private static Texture2D AsphaltTexture()
+        {
+            if (asphaltTex != null) return asphaltTex;
+            const int w = 256, h = 64;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, true) { name = "Road asphalt", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear };
+            Color slate = new Color(0.13f, 0.14f, 0.16f);
+            Color edge = new Color(0.78f, 0.80f, 0.82f);
+            Color dash = new Color(0.93f, 0.80f, 0.36f);
+            for (int y = 0; y < h; y++)
+            {
+                float vv = y / (float)(h - 1);
+                for (int x = 0; x < w; x++)
+                {
+                    float grain = (((x * 73856093) ^ (y * 19349663)) & 255) / 255f;
+                    Color col = slate * (0.94f + 0.10f * grain);
+                    col.a = 1f;
+                    if ((vv > 0.86f && vv < 0.92f) || (vv > 0.05f && vv < 0.09f)) col = Color.Lerp(col, edge, 0.85f);
+                    if (vv > 0.45f && vv < 0.55f && x < w * 0.55f) col = Color.Lerp(col, dash, 0.9f);
+                    tex.SetPixel(x, y, col);
+                }
+            }
+            tex.Apply(true);
+            asphaltTex = tex;
+            return tex;
+        }
+
+        private static void BiomePalette(int level, out Color earth, out Color dark, out Color curb)
+        {
+            switch (level)
+            {
+                case 1: earth = Hex("2B3140"); dark = Hex("141821"); curb = Hex("5B6B86"); break; // cyber concrete
+                case 2: earth = Hex("9A4B2F"); dark = Hex("4E2418"); curb = Hex("C98A62"); break; // red sandstone
+                case 3: earth = Hex("6E7680"); dark = Hex("343A42"); curb = Hex("B9C2CB"); break; // alpine granite
+                case 4: earth = Hex("4A525C"); dark = Hex("23282E"); curb = Hex("8E99A6"); break; // launchpad steel
+                case 5: earth = Hex("A8743F"); dark = Hex("5A3A1E"); curb = Hex("D2A56A"); break; // mojave
+                case 6: earth = Hex("3A3F4A"); dark = Hex("1B1E25"); curb = Hex("6C7484"); break; // midnight coastal
+                case 7: earth = Hex("4B4F55"); dark = Hex("23262B"); curb = Hex("7E858E"); break; // stormy cliffs
+                case 8: earth = Hex("4F6B3E"); dark = Hex("26361E"); curb = Hex("8DA874"); break; // emerald valley
+                case 9: earth = Hex("2E3448"); dark = Hex("151826"); curb = Hex("6A7396"); break; // orbital
+                default: earth = Hex("7A5A3C"); dark = Hex("3E2C1D"); curb = Hex("B89A72"); break; // coastal rock/earth
+            }
+        }
+
+        private static Color Hex(string hex)
+        {
+            ColorUtility.TryParseHtmlString("#" + hex, out Color c);
+            return c;
         }
 
         private void AddPlatform(LevelRuntime runtime, PieceDef p, string art)

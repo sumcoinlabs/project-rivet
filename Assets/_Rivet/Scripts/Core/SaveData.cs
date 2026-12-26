@@ -182,7 +182,7 @@ namespace ProjectRivet
             {
                 Id = 0, Name = "Model 3", Blurb = "Pearl-white Tesla Model 3. Balanced starter EV.",
                 BodySprite = "car_model3", DoorSprite = "",
-                Mass = 1.0f, LaunchSpeed = 6.35f, FlapImpulse = 4.15f, GlideLift = 2.4f,
+                Mass = 1.0f, LaunchSpeed = 6.35f, FlapImpulse = 5.81f, GlideLift = 2.4f,
                 BatteryMax = 1.6f, BatteryDrain = 0.12f, Bounce = 0.08f, GroundSpeed = 2.35f,
                 Tint = Color.white, CoinCost = 0
             },
@@ -190,7 +190,7 @@ namespace ProjectRivet
             {
                 Id = 1, Name = "Model S", Blurb = "Crimson Tesla Model S. Stronger fling velocity.",
                 BodySprite = "car_models", DoorSprite = "",
-                Mass = 0.95f, LaunchSpeed = 7.25f, FlapImpulse = 4.3f, GlideLift = 2.6f,
+                Mass = 0.95f, LaunchSpeed = 7.25f, FlapImpulse = 6.02f, GlideLift = 2.6f,
                 BatteryMax = 1.55f, BatteryDrain = 0.13f, Bounce = 0.06f, GroundSpeed = 2.7f,
                 Tint = Color.white, CoinCost = 150
             },
@@ -198,7 +198,7 @@ namespace ProjectRivet
             {
                 Id = 2, Name = "Model X", Blurb = "Pearl Tesla Model X SUV. Stronger flap lift.",
                 BodySprite = "car_modelx", DoorSprite = "",
-                Mass = 1.1f, LaunchSpeed = 6.3f, FlapImpulse = 4.9f, GlideLift = 2.7f,
+                Mass = 1.1f, LaunchSpeed = 6.3f, FlapImpulse = 6.86f, GlideLift = 2.7f,
                 BatteryMax = 1.75f, BatteryDrain = 0.11f, Bounce = 0.08f, GroundSpeed = 2.3f,
                 Tint = Color.white, CoinCost = 350
             },
@@ -206,7 +206,7 @@ namespace ProjectRivet
             {
                 Id = 3, Name = "Cybercab", Blurb = "Champagne-gold Tesla Cybercab. Nimble air control, big battery.",
                 BodySprite = "car_cybercab", DoorSprite = "",
-                Mass = 0.85f, LaunchSpeed = 6.7f, FlapImpulse = 4.6f, GlideLift = 3.1f,
+                Mass = 0.85f, LaunchSpeed = 6.7f, FlapImpulse = 6.44f, GlideLift = 3.1f,
                 BatteryMax = 2.1f, BatteryDrain = 0.09f, Bounce = 0.07f, GroundSpeed = 2.9f,
                 Tint = Color.white, CoinCost = 600
             },
@@ -214,7 +214,7 @@ namespace ProjectRivet
             {
                 Id = 4, Name = "Cybertruck", Blurb = "Stainless Tesla Cybertruck. Heavy momentum, rugged bounce.",
                 BodySprite = "car_cybertruck", DoorSprite = "",
-                Mass = 1.4f, LaunchSpeed = 6.1f, FlapImpulse = 4.0f, GlideLift = 2.2f,
+                Mass = 1.4f, LaunchSpeed = 6.1f, FlapImpulse = 5.60f, GlideLift = 2.2f,
                 BatteryMax = 1.9f, BatteryDrain = 0.10f, Bounce = 0.22f, GroundSpeed = 2.05f,
                 Tint = Color.white, CoinCost = 900
             },
@@ -222,7 +222,7 @@ namespace ProjectRivet
             {
                 Id = 5, Name = "Starship", Blurb = "Stainless Starship. Raptor retro-thrusters, huge battery.",
                 BodySprite = "car_starship", DoorSprite = "",
-                Mass = 1.15f, LaunchSpeed = 6.6f, FlapImpulse = 5.4f, GlideLift = 2.5f,
+                Mass = 1.15f, LaunchSpeed = 6.6f, FlapImpulse = 7.56f, GlideLift = 2.5f,
                 BatteryMax = 2.6f, BatteryDrain = 0.09f, Bounce = 0.05f, GroundSpeed = 2.2f,
                 Tint = Color.white, CoinCost = 1400, Thruster = true
             }

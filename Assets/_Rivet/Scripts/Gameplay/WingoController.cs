@@ -27,7 +27,6 @@ namespace ProjectRivet
         private const float StillSpeed = 1.2f;
         private float respawnGraceUntil = -1f;
         private float lastBoost = -5f;
-        private int steerTouchId = -1;
         private float touchSteer;
         public int SteerInput { get; private set; }
         private LineRenderer pullLine;
@@ -554,6 +553,9 @@ namespace ProjectRivet
             Body.isKinematic = false;
             transform.position = at;
             transform.rotation = Quaternion.identity;
+            Body.position = at;
+            Body.rotation = Quaternion.identity;
+            Physics.SyncTransforms();
             Body.linearVelocity = Vector3.zero;
             Body.angularVelocity = Vector3.zero;
             RefillFull();
