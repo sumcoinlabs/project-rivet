@@ -18,6 +18,7 @@ namespace ProjectRivet
             Instance = this;
             source = gameObject.AddComponent<AudioSource>();
             source.playOnAwake = false;
+            source.loop = false;
             source.spatialBlend = 0f;
             flap = Load("flap");
             launch = Load("launch");
@@ -54,10 +55,23 @@ namespace ProjectRivet
         public void PlayUi() => Play(ui, 0.42f);
         public void PlayCheckpoint() => Play(gate, 0.68f);
 
+        private readonly System.Collections.Generic.Dictionary<AudioClip, float> lastPlayed =
+            new System.Collections.Generic.Dictionary<AudioClip, float>();
+
         private void Play(AudioClip clip, float volume)
         {
             if (muted || clip == null || source == null) return;
+            float cooldown = 0.15f;
+            if (clip == fail || clip == gate || clip == plug || clip == victory) cooldown = 0.6f;
+            if (lastPlayed.TryGetValue(clip, out float last) && Time.unscaledTime - last < cooldown) return;
+            lastPlayed[clip] = Time.unscaledTime;
+            source.loop = false;
             source.PlayOneShot(clip, volume);
+        }
+
+        public void StopAll()
+        {
+            if (source != null) source.Stop();
         }
 
         private static AudioClip Load(string name)

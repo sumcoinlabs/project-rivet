@@ -24,7 +24,7 @@ namespace ProjectRivet
         public void Build(Transform canvas, Font uiFont)
         {
             font = uiFont;
-            root = RivetUI.Panel(canvas, "Ad Overlay", new Color(0.78f, 0.91f, 0.98f, 0.94f));
+            root = RivetUI.Panel(canvas, "Ad Overlay", RivetUI.ObsidianDeep);
             RectTransform card = RivetUI.StretchCard(root.transform, "Ad Card");
             title = RivetUI.Label(card, "Ad Title", "TEST INTERSTITIAL AD", font, 34, TextAnchor.MiddleCenter,
                 new Vector2(0f, 150f), new Vector2(720f, 50f), new Color(1f, 0.85f, 0.3f));
@@ -33,23 +33,20 @@ namespace ProjectRivet
             timer = RivetUI.Label(card, "Ad Timer", "3", font, 48, TextAnchor.MiddleCenter,
                 new Vector2(0f, -30f), new Vector2(200f, 70f), RivetUI.Snow);
             closeBtn = RivetUI.TextButton(card, font, "CLOSE", new Vector2(0f, -150f), new Vector2(240f, 60f),
-                RivetUI.Crimson);
+                RivetUI.ElectricBlue);
             closeBtn.onClick.AddListener(Close);
             root.SetActive(false);
         }
 
         public void ShowInterstitial(Action onClosed)
         {
-            interstitialDone = onClosed;
+            // Interstitial hook stays wired for live mobile ad builds, but the developer
+            // TEST placeholder popup is never shown during gameplay: continue straight on.
+            interstitialDone = null;
             rewardedDone = null;
-            rewarded = false;
-            watching = true;
-            remain = 3f;
-            title.text = "TEST INTERSTITIAL AD";
-            body.text = "Simulated interstitial between levels. Labeled TEST — not a live network ad.";
-            closeBtn.interactable = false;
-            closeBtn.GetComponentInChildren<Text>().text = "PLEASE WAIT";
-            root.SetActive(true);
+            watching = false;
+            if (root != null) root.SetActive(false);
+            onClosed?.Invoke();
         }
 
         public void ShowRewarded(RewardedPlacement placement, bool nonPersonalized, Action<bool> onComplete)
@@ -95,7 +92,7 @@ namespace ProjectRivet
         {
             switch (placement)
             {
-                case RewardedPlacement.ExtraWingCharge: return "Extra Wing Charge / Super-Flap";
+                case RewardedPlacement.ExtraWingCharge: return "Extra Power / Super-Flap";
                 case RewardedPlacement.SkipLevel: return "Skip Level";
                 case RewardedPlacement.TrajectoryHint: return "Optimal Trajectory Hint";
                 default: return "Unlock Car Skin";

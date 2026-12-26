@@ -35,6 +35,7 @@ namespace ProjectRivet
             RivetAudio.Instance?.PlayClick();
             JuiceFx.Sparkle(transform.position);
             game?.ActivateSwitch(id);
+            GetComponent<SwitchBeacon>()?.SetActivated(true);
         }
     }
 
@@ -61,6 +62,7 @@ namespace ProjectRivet
                 if (art != null) art.color = new Color(0.5f, 1f, 0.85f);
                 RivetAudio.Instance?.PlayClick();
                 game?.SetLink(id, true);
+                GetComponent<SwitchBeacon>()?.SetActivated(true);
             }
         }
 
@@ -72,6 +74,7 @@ namespace ProjectRivet
             {
                 if (art != null) art.color = Color.white;
                 game?.SetLink(id, false);
+                GetComponent<SwitchBeacon>()?.SetActivated(false);
             }
         }
     }
@@ -187,6 +190,7 @@ namespace ProjectRivet
         {
             if (taken || other.GetComponentInParent<WingoController>() == null) return;
             taken = true;
+            other.GetComponentInParent<WingoController>()?.AddPickupPower();
             game?.CollectCoin(gameObject);
         }
     }
@@ -235,6 +239,160 @@ namespace ProjectRivet
         {
             charging = true;
             JuiceFx.Arc(transform.position + Vector3.up * 0.4f);
+        }
+    }
+}
+
+namespace ProjectRivet
+{
+    // Makes unactivated switches obvious: pulsing amber glow ring + bobbing chevron beacon,
+    // plus a dashed link line to the gate/bridge it controls. Turns emerald when activated.
+    public sealed class SwitchBeacon : MonoBehaviour
+    {
+        private int id;
+        private bool plate;
+        private bool activated;
+        private SpriteRenderer ring;
+        private TextMesh chevron;
+        private LineRenderer link;
+        private Transform target;
+        private float baseChevronY = 0.95f;
+        private static Sprite ringSprite;
+
+        public void Setup(int switchId, bool isPlate)
+        {
+            id = switchId;
+            plate = isPlate;
+            baseChevronY = plate ? 0.8f : 0.95f;
+
+            GameObject r = new GameObject("Switch glow ring");
+            r.transform.SetParent(transform, false);
+            r.transform.localPosition = new Vector3(0f, plate ? 0.05f : 0.1f, 0.05f);
+            ring = r.AddComponent<SpriteRenderer>();
+            ring.sprite = RingSprite();
+            ring.sortingOrder = 11;
+            float size = plate ? 1.5f : 1.25f;
+            r.transform.localScale = new Vector3(size, size * (plate ? 0.55f : 1f), 1f);
+
+            GameObject c = new GameObject("Switch beacon");
+            c.transform.SetParent(transform, false);
+            c.transform.localPosition = new Vector3(0f, baseChevronY, -0.05f);
+            chevron = c.AddComponent<TextMesh>();
+            chevron.text = "\u25BC";
+            chevron.fontSize = 72;
+            chevron.characterSize = 0.07f;
+            chevron.anchor = TextAnchor.MiddleCenter;
+            chevron.alignment = TextAlignment.Center;
+            chevron.fontStyle = FontStyle.Bold;
+            chevron.color = new Color(1f, 0.76f, 0.2f, 1f);
+            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (font != null)
+            {
+                chevron.font = font;
+                MeshRenderer mr = c.GetComponent<MeshRenderer>();
+                if (mr != null) { mr.material = font.material; mr.sortingOrder = 40; }
+            }
+
+            GameObject l = new GameObject("Switch link line");
+            l.transform.SetParent(transform, false);
+            link = l.AddComponent<LineRenderer>();
+            link.useWorldSpace = true;
+            link.positionCount = 2;
+            link.widthMultiplier = 0.06f;
+            Shader shader = Shader.Find("Sprites/Default");
+            if (shader != null) link.material = new Material(shader);
+            Texture2D dash = new Texture2D(8, 1, TextureFormat.RGBA32, false);
+            for (int i = 0; i < 8; i++) dash.SetPixel(i, 0, i < 5 ? Color.white : new Color(1f, 1f, 1f, 0.1f));
+            dash.Apply();
+            dash.wrapMode = TextureWrapMode.Repeat;
+            if (link.material != null) link.material.mainTexture = dash;
+            link.textureMode = LineTextureMode.Tile;
+            link.sortingOrder = 10;
+            link.enabled = false;
+            Invoke(nameof(FindTarget), 0.05f);
+        }
+
+        private void FindTarget()
+        {
+            float best = float.MaxValue;
+            foreach (EnergyGate gate in FindObjectsByType<EnergyGate>(FindObjectsSortMode.None))
+            {
+                bool match = gate.Link == id || (gate.Link <= -1 && !plate);
+                if (!match) continue;
+                float d = Vector3.Distance(transform.position, gate.transform.position);
+                if (d < best) { best = d; target = gate.transform; }
+            }
+            foreach (ToggleBridge bridge in FindObjectsByType<ToggleBridge>(FindObjectsSortMode.None))
+            {
+                if (bridge.Link != id) continue;
+                float d = Vector3.Distance(transform.position, bridge.transform.position);
+                if (d < best) { best = d; target = bridge.transform; }
+            }
+            if (target != null && link != null) link.enabled = true;
+        }
+
+        public void SetActivated(bool on)
+        {
+            if (on && !activated)
+                JuiceFx.FloatText(transform.position + Vector3.up * 1.2f, target != null ? "UNLOCKED!" : "SWITCH ON!",
+                    new Color(0.13f, 0.77f, 0.37f));
+            activated = on;
+            if (chevron != null) chevron.gameObject.SetActive(!on);
+        }
+
+        private void Update()
+        {
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 4.5f);
+            Color amber = new Color(1f, 0.72f, 0.16f);
+            Color green = new Color(0.13f, 0.77f, 0.37f);
+            if (ring != null)
+            {
+                Color c = activated ? green : amber;
+                c.a = activated ? 0.55f : 0.45f + 0.5f * pulse;
+                ring.color = c;
+                float grow = activated ? 1f : 1f + 0.08f * pulse;
+                float size = (plate ? 1.5f : 1.25f) * grow;
+                ring.transform.localScale = new Vector3(size, size * (plate ? 0.55f : 1f), 1f);
+            }
+            if (chevron != null && !activated)
+            {
+                Vector3 p = chevron.transform.localPosition;
+                p.y = baseChevronY + Mathf.Sin(Time.time * 3.2f) * 0.12f;
+                chevron.transform.localPosition = p;
+            }
+            if (link != null && target != null && link.enabled)
+            {
+                Vector3 a = transform.position + new Vector3(0f, 0.1f, 0.1f);
+                Vector3 b = target.position + new Vector3(0f, 0f, 0.1f);
+                link.SetPosition(0, a);
+                link.SetPosition(1, b);
+                Color lc = activated ? new Color(green.r, green.g, green.b, 0.9f) : new Color(amber.r, amber.g, amber.b, 0.55f + 0.3f * pulse);
+                link.startColor = lc;
+                link.endColor = lc;
+                float len = Vector3.Distance(a, b);
+                link.textureScale = new Vector2(Mathf.Max(1f, len * 1.5f), 1f);
+            }
+        }
+
+        private static Sprite RingSprite()
+        {
+            if (ringSprite != null) return ringSprite;
+            const int n = 128;
+            Texture2D tex = new Texture2D(n, n, TextureFormat.RGBA32, false);
+            Color[] px = new Color[n * n];
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float dx = (x + 0.5f) / n - 0.5f, dy = (y + 0.5f) / n - 0.5f;
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                float a = Mathf.Clamp01(1f - Mathf.Abs(d - 0.40f) / 0.07f);
+                a = Mathf.Max(a, Mathf.Clamp01((0.40f - d) / 0.40f) * 0.18f);
+                px[y * n + x] = new Color(1f, 1f, 1f, a);
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            ringSprite = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n);
+            return ringSprite;
         }
     }
 }

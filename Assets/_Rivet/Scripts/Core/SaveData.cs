@@ -6,9 +6,9 @@ namespace ProjectRivet
     public static class SaveData
     {
         public const int LevelCount = 10;
-        public const int CarCount = 3;
-        public const int AeroCost = 40;
-        public const int ApexCost = 80;
+        public const int CarCount = 6;
+        public const int AeroCost = 150;
+        public const int ApexCost = 900;
 
         private const string TermsKey = "RivetTermsAccepted";
         private const string AgeKey = "RivetAge16OrOlder";
@@ -46,7 +46,19 @@ namespace ProjectRivet
             Coins = Mathf.Max(0, PlayerPrefs.GetInt(CoinsKey, 0));
             SelectedCar = Mathf.Clamp(PlayerPrefs.GetInt(CarKey, 0), 0, CarCount - 1);
             UnlockedLevel = Mathf.Clamp(PlayerPrefs.GetInt(UnlockKey, 0), 0, LevelCount - 1);
+            MigrateGarage();
+            SelectedCar = Mathf.Clamp(PlayerPrefs.GetInt(CarKey, 0), 0, CarCount - 1);
             if (!IsCarUnlocked(SelectedCar)) SelectedCar = 0;
+        }
+
+        // Six-vehicle garage: the old third car (Apex Wedge, id 2) is now the Cybertruck (id 4).
+        private static void MigrateGarage()
+        {
+            if (PlayerPrefs.GetInt("RivetGarageSix", 0) == 1) return;
+            if (PlayerPrefs.GetInt(CarUnlockPrefix + 2, 0) == 1) PlayerPrefs.SetInt(CarUnlockPrefix + 4, 1);
+            if (PlayerPrefs.GetInt(CarKey, 0) == 2) PlayerPrefs.SetInt(CarKey, 4);
+            PlayerPrefs.SetInt("RivetGarageSix", 1);
+            Flush();
         }
 
         public static void AcceptTerms(bool age16OrOlder)
@@ -157,6 +169,7 @@ namespace ProjectRivet
         public float BatteryDrain;
         public float Bounce;
         public float GroundSpeed;
+        public bool Thruster;
         public Color Tint;
         public int CoinCost;
     }
@@ -167,27 +180,51 @@ namespace ProjectRivet
         {
             new CarStats
             {
-                Id = 0, Name = "Model Gull", Blurb = "Pearl SUV with falcon doors. Balanced launch and battery.",
-                BodySprite = "car_gull_body", DoorSprite = "car_gull_door",
-                Mass = 1.05f, LaunchSpeed = 6.35f, FlapImpulse = 4.15f, GlideLift = 2.4f,
+                Id = 0, Name = "Model 3", Blurb = "Pearl-white Tesla Model 3. Balanced starter EV.",
+                BodySprite = "car_model3", DoorSprite = "",
+                Mass = 1.0f, LaunchSpeed = 6.35f, FlapImpulse = 4.15f, GlideLift = 2.4f,
                 BatteryMax = 1.6f, BatteryDrain = 0.12f, Bounce = 0.08f, GroundSpeed = 2.35f,
-                Tint = new Color(0.86f, 0.89f, 0.92f), CoinCost = 0
+                Tint = Color.white, CoinCost = 0
             },
             new CarStats
             {
-                Id = 1, Name = "Aero GT", Blurb = "Red fastback. Faster launch and a sleeker glide.",
-                BodySprite = "car_aero_body", DoorSprite = "car_aero_door",
-                Mass = 0.92f, LaunchSpeed = 7.05f, FlapImpulse = 4.45f, GlideLift = 2.6f,
-                BatteryMax = 1.5f, BatteryDrain = 0.13f, Bounce = 0.06f, GroundSpeed = 2.65f,
-                Tint = new Color(0.78f, 0.16f, 0.18f), CoinCost = SaveData.AeroCost
+                Id = 1, Name = "Model S", Blurb = "Crimson Tesla Model S. Stronger fling velocity.",
+                BodySprite = "car_models", DoorSprite = "",
+                Mass = 0.95f, LaunchSpeed = 7.25f, FlapImpulse = 4.3f, GlideLift = 2.6f,
+                BatteryMax = 1.55f, BatteryDrain = 0.13f, Bounce = 0.06f, GroundSpeed = 2.7f,
+                Tint = Color.white, CoinCost = 150
             },
             new CarStats
             {
-                Id = 2, Name = "Apex Wedge", Blurb = "Brushed-steel truck. Heavier bounce and extra wing battery.",
-                BodySprite = "car_apex_body", DoorSprite = "car_apex_door",
-                Mass = 1.38f, LaunchSpeed = 5.95f, FlapImpulse = 3.95f, GlideLift = 2.2f,
-                BatteryMax = 1.9f, BatteryDrain = 0.10f, Bounce = 0.18f, GroundSpeed = 2.05f,
-                Tint = new Color(0.72f, 0.74f, 0.76f), CoinCost = SaveData.ApexCost
+                Id = 2, Name = "Model X", Blurb = "Pearl Tesla Model X SUV. Stronger flap lift.",
+                BodySprite = "car_modelx", DoorSprite = "",
+                Mass = 1.1f, LaunchSpeed = 6.3f, FlapImpulse = 4.9f, GlideLift = 2.7f,
+                BatteryMax = 1.75f, BatteryDrain = 0.11f, Bounce = 0.08f, GroundSpeed = 2.3f,
+                Tint = Color.white, CoinCost = 350
+            },
+            new CarStats
+            {
+                Id = 3, Name = "Cybercab", Blurb = "Champagne-gold Tesla Cybercab. Nimble air control, big battery.",
+                BodySprite = "car_cybercab", DoorSprite = "",
+                Mass = 0.85f, LaunchSpeed = 6.7f, FlapImpulse = 4.6f, GlideLift = 3.1f,
+                BatteryMax = 2.1f, BatteryDrain = 0.09f, Bounce = 0.07f, GroundSpeed = 2.9f,
+                Tint = Color.white, CoinCost = 600
+            },
+            new CarStats
+            {
+                Id = 4, Name = "Cybertruck", Blurb = "Stainless Tesla Cybertruck. Heavy momentum, rugged bounce.",
+                BodySprite = "car_cybertruck", DoorSprite = "",
+                Mass = 1.4f, LaunchSpeed = 6.1f, FlapImpulse = 4.0f, GlideLift = 2.2f,
+                BatteryMax = 1.9f, BatteryDrain = 0.10f, Bounce = 0.22f, GroundSpeed = 2.05f,
+                Tint = Color.white, CoinCost = 900
+            },
+            new CarStats
+            {
+                Id = 5, Name = "Starship", Blurb = "Stainless Starship. Raptor retro-thrusters, huge battery.",
+                BodySprite = "car_starship", DoorSprite = "",
+                Mass = 1.15f, LaunchSpeed = 6.6f, FlapImpulse = 5.4f, GlideLift = 2.5f,
+                BatteryMax = 2.6f, BatteryDrain = 0.09f, Bounce = 0.05f, GroundSpeed = 2.2f,
+                Tint = Color.white, CoinCost = 1400, Thruster = true
             }
         };
 

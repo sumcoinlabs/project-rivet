@@ -109,7 +109,16 @@ namespace ProjectRivet
 
         private void Update()
         {
-            if (blades != null) blades.Rotate(0f, 0f, -220f * Time.deltaTime);
+            // Wind stream stays upright; gently pulse its glow so the updraft reads as flowing air.
+            if (blades != null)
+            {
+                SpriteRenderer sr = blades.GetComponent<SpriteRenderer>();
+                if (sr != null)
+                {
+                    float pulse = 0.82f + 0.18f * Mathf.Sin(Time.time * 5f);
+                    sr.color = new Color(1f, 1f, 1f, pulse);
+                }
+            }
         }
 
         private void OnTriggerStay(Collider other)
@@ -293,6 +302,36 @@ namespace ProjectRivet
             Object.Destroy(go, 0.8f);
         }
 
+        // Blue-orange Raptor-style retro-thruster burst fired behind the Starship.
+        public static void Thruster(Vector3 position, int facing)
+        {
+            Burst(position, new Color(1f, 0.55f, 0.15f, 0.95f), 12);
+            GameObject go = new GameObject("Raptor thruster burst");
+            go.transform.position = position;
+            ParticleSystem ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.duration = 0.3f;
+            main.loop = false;
+            main.startLifetime = 0.28f;
+            main.startSpeed = 3.2f;
+            main.startSize = 0.16f;
+            main.startColor = new Color(0.35f, 0.7f, 1f, 0.95f);
+            main.gravityModifier = 0f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var emission = ps.emission;
+            emission.rateOverTime = 0f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 14f;
+            shape.rotation = new Vector3(0f, facing >= 0 ? -90f : 90f, 0f);
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (shader == null) shader = Shader.Find("Sprites/Default");
+            if (shader != null) renderer.material = new Material(shader);
+            ps.Emit(14);
+            Object.Destroy(go, 0.7f);
+        }
+
         public static void Dust(Vector3 position)
         {
             Burst(position + Vector3.down * 0.2f, new Color(0.75f, 0.72f, 0.65f, 0.8f), 8);
@@ -308,9 +347,59 @@ namespace ProjectRivet
             Burst(position, new Color(0.4f, 1f, 0.85f), 16);
         }
 
+        public static void BoostTrail(Vector3 position, int facing)
+        {
+            Burst(position, new Color(0.25f, 0.75f, 1f, 0.95f), 14);
+            Burst(position + Vector3.up * 0.12f, new Color(0.85f, 0.97f, 1f, 0.9f), 8);
+        }
+
+        public static void FloatText(Vector3 position, string text, Color color)
+        {
+            GameObject go = new GameObject("Float text");
+            go.transform.position = position;
+            TextMesh tm = go.AddComponent<TextMesh>();
+            tm.text = text;
+            tm.fontSize = 64;
+            tm.characterSize = 0.06f;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.fontStyle = FontStyle.Bold;
+            tm.color = color;
+            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (font != null)
+            {
+                tm.font = font;
+                MeshRenderer mr = go.GetComponent<MeshRenderer>();
+                if (mr != null) { mr.material = font.material; mr.sortingOrder = 70; }
+            }
+            go.AddComponent<FloatRise>();
+            Object.Destroy(go, 1.1f);
+        }
+
         public static void Puff(Vector3 position)
         {
             Burst(position, new Color(0.8f, 0.95f, 1f, 0.7f), 6);
+        }
+    }
+}
+
+namespace ProjectRivet
+{
+    public sealed class FloatRise : MonoBehaviour
+    {
+        private float age;
+        private TextMesh tm;
+        private void Awake() { tm = GetComponent<TextMesh>(); }
+        private void Update()
+        {
+            age += Time.deltaTime;
+            transform.position += Vector3.up * Time.deltaTime * 0.9f;
+            if (tm != null && age > 0.5f)
+            {
+                Color c = tm.color;
+                c.a = Mathf.Clamp01(1f - (age - 0.5f) / 0.6f);
+                tm.color = c;
+            }
         }
     }
 }
