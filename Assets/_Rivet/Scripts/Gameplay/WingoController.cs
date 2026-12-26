@@ -28,7 +28,7 @@ namespace ProjectRivet
         private float respawnGraceUntil = -1f;
         private float lastBoost = -5f;
         private float touchSteer;
-        public int SteerInput { get; private set; }
+        public float SteerInput { get; private set; }
         private LineRenderer pullLine;
         private bool pointerHeldPrev;
         // Keyboard arc aiming: Up/Down arrows shape the grounded launch angle (15-80 degrees).
@@ -115,16 +115,17 @@ namespace ProjectRivet
             ReadPointer(out bool down, out bool up, out bool held, out Vector2 pointer, out int pointerId);
 
             // Steering: arrow keys only on desktop (never A/D); mobile uses steer zones / held touch.
-            int steer = 0;
+            float steer = 0f;
             if (kb != null)
             {
-                if (kb.leftArrowKey.isPressed) steer -= 1;
-                if (kb.rightArrowKey.isPressed) steer += 1;
+                if (kb.leftArrowKey.isPressed) steer -= 1f;
+                if (kb.rightArrowKey.isPressed) steer += 1f;
             }
-            if (steer == 0 && Mathf.Abs(touchSteer) > 0.01f) steer = touchSteer > 0f ? 1 : -1;
-            if (steer == 0) steer = director.TouchSteer;
+            if (steer == 0f && Mathf.Abs(touchSteer) > 0.01f) steer = touchSteer;
+            if (steer == 0f) steer = director.TouchSteer;
             SteerInput = steer;
-            if (steer != 0) Face(steer);
+            if (Mathf.Abs(steer) > 0.1f) Face(steer > 0f ? 1 : -1);
+            HandleTouchFlaps();
 
             // 4-way arrow-key arc control.
             if (kb != null && canLaunch)
@@ -180,13 +181,9 @@ namespace ProjectRivet
                     float power = Mathf.Clamp(delta.magnitude / 160f, 0.55f, 1.35f);
                     Launch(power, true);
                 }
-                else if (delta.magnitude <= 24f) TryFlap(); // tap anywhere: jump/flap on ground or in air
+                else if (delta.magnitude <= 24f && pointerId < 0) TryFlap(); // mouse tap: jump/flap
             }
-            else if (up && !pointerAiming && !PointerOverUi(pointerId) && pointerId >= 0)
-            {
-                // Mobile tap in the air flaps.
-                TryFlap();
-            }
+            // Touch flaps are handled per finger in HandleTouchFlaps (on TouchPhase.Began).
 
             bool launchKey = kb != null && (kb.spaceKey.wasPressedThisFrame
                 || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame);
@@ -609,6 +606,39 @@ namespace ProjectRivet
             // Landing on ordinary platforms/solids does not recharge power.
         }
 
+        // Per-finger tap-to-jump: every new touch that lands outside the HUD controls jumps,
+        // even while another finger is holding the thumbstick or BOOST.
+        private void HandleTouchFlaps()
+        {
+            Touchscreen ts = Touchscreen.current;
+            if (ts == null) return;
+            foreach (UnityEngine.InputSystem.Controls.TouchControl touch in ts.touches)
+            {
+                if (!touch.press.wasPressedThisFrame) continue;
+                Vector2 pos = touch.position.ReadValue();
+                if (TouchHitsControl(pos)) continue;
+                director.NotifyPointerUsed();
+                TryFlap();
+            }
+        }
+
+        private static bool TouchHitsControl(Vector2 pos)
+        {
+            if (EventSystem.current == null) return false;
+            var data = new PointerEventData(EventSystem.current) { position = pos };
+            uiHits.Clear();
+            EventSystem.current.RaycastAll(data, uiHits);
+            for (int i = 0; i < uiHits.Count; i++)
+            {
+                GameObject hit = uiHits[i].gameObject;
+                if (hit == null) continue;
+                if (hit.GetComponentInParent<UnityEngine.UI.Selectable>() != null) return true;
+                if (hit.GetComponentInParent<HoldRelay>() != null) return true;
+                if (hit.GetComponentInParent<RivetThumbstick>() != null) return true;
+            }
+            return false;
+        }
+
         private static void ReadPointer(out bool down, out bool up, out bool held, out Vector2 pointer, out int id)
         {
             down = up = held = false;
@@ -617,10 +647,11 @@ namespace ProjectRivet
             Mouse mouse = Mouse.current;
             bool mouseActive = mouse != null && (mouse.leftButton.isPressed || mouse.leftButton.wasPressedThisFrame
                 || mouse.leftButton.wasReleasedThisFrame);
+            // Touch wins over a simulated mouse so iOS taps are never read as mouse events.
             Touchscreen touchscreen = Touchscreen.current;
             bool touchActive = touchscreen != null && (touchscreen.primaryTouch.press.isPressed
                 || touchscreen.primaryTouch.press.wasPressedThisFrame || touchscreen.primaryTouch.press.wasReleasedThisFrame);
-            if (mouseActive || (!touchActive && mouse != null))
+            if (!touchActive && (mouseActive || mouse != null))
             {
                 down = mouse.leftButton.wasPressedThisFrame;
                 up = mouse.leftButton.wasReleasedThisFrame;

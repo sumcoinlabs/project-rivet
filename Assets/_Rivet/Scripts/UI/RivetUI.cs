@@ -220,7 +220,7 @@ namespace ProjectRivet
             canvas.pixelPerfect = false;
             scaler = root.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.referenceResolution = new Vector2(1280f, 720f);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             ApplyOrientationScale();
             root.AddComponent<GraphicRaycaster>();
@@ -276,8 +276,28 @@ namespace ProjectRivet
         {
             if (scaler == null) return;
             bool portrait = Screen.height >= Screen.width;
-            scaler.referenceResolution = portrait ? new Vector2(1080f, 1920f) : new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
+            // v0.2.1: smaller landscape reference = bigger, thumb-friendly UI on high-DPI phones.
+            scaler.referenceResolution = portrait ? new Vector2(720f, 1280f) : new Vector2(1280f, 720f);
+            scaler.matchWidthOrHeight = portrait ? 0.5f : 0.65f;
+            FitModalCards();
+        }
+
+        // Modal cards were laid out for a 1080-tall canvas; shrink them just enough to fit the
+        // shorter logical canvas created by the larger mobile UI scale.
+        private void FitModalCards()
+        {
+            if (scaler == null) return;
+            Canvas.ForceUpdateCanvases();
+            RectTransform canvasRt = canvas != null ? canvas.transform as RectTransform : null;
+            if (canvasRt == null || canvasRt.rect.height < 1f) return;
+            float fit = Mathf.Clamp(canvasRt.rect.height / 1000f, 0.55f, 1f);
+            foreach (GameObject panel in new[] { menu, garage, pause, victory, fail, stuck, accountPanel })
+            {
+                if (panel == null) continue;
+                foreach (Transform child in panel.transform)
+                    child.localScale = new Vector3(fit, fit, 1f);
+            }
+            if (gate != null) gate.FitToCanvas(fit);
         }
 
         private void ApplySafeArea()
@@ -364,8 +384,8 @@ namespace ProjectRivet
             hudNotice = Label(hud.transform, "Notice", "", font, 22, TextAnchor.MiddleCenter,
                 new Vector2(0f, 360f), new Vector2(900f, 40f), Snow);
 
-            Button mute = CornerButton(hud.transform, font, "MUTE", new Vector2(1f, 1f), new Vector2(-90f, -140f),
-                new Vector2(150f, 56f), Slate);
+            Button mute = CornerButton(hud.transform, font, "MUTE", new Vector2(1f, 1f), new Vector2(-100f, -140f),
+                new Vector2(160f, 76f), Slate);
             muteLabel = mute.GetComponentInChildren<Text>();
             mute.onClick.AddListener(() => game.ToggleMute());
             CornerButton(hud.transform, font, "PAUSE", new Vector2(1f, 1f), new Vector2(-250f, -140f),
@@ -394,11 +414,8 @@ namespace ProjectRivet
                 font, 24, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(1010f, 50f), Color.white);
             controlOverlay.raycastTarget = false;
             controlOverlay.fontStyle = FontStyle.Bold;
-            // Touch controls: hold ◀ / ▶ to steer, BOOST for a turbo dash.
-            HoldButton(hud.transform, "◀", new Vector2(0f, 0f), new Vector2(110f, 170f), new Vector2(120f, 110f),
-                () => game.SetTouchSteer(-1), () => game.SetTouchSteer(0));
-            HoldButton(hud.transform, "▶", new Vector2(0f, 0f), new Vector2(250f, 170f), new Vector2(120f, 110f),
-                () => game.SetTouchSteer(1), () => game.SetTouchSteer(0));
+            // Touch controls: fluid virtual thumbstick to steer, BOOST for a turbo dash.
+            BuildThumbstick(hud.transform);
             HoldButton(hud.transform, "BOOST", new Vector2(1f, 0f), new Vector2(-130f, 170f), new Vector2(190f, 100f),
                 () => game.RequestBoost(), null);
 
@@ -462,13 +479,17 @@ namespace ProjectRivet
                 new Vector2(0f, 150f), new Vector2(800f, 48f), Color.white).fontStyle = FontStyle.Bold;
 
             // Steer hint, bottom-left above the arrow buttons.
-            Label(tutorial.transform, "Steer Hint", "Push these to move back or forward\nv", font, 24, TextAnchor.MiddleCenter,
-                new Vector2(-780f, -300f), new Vector2(420f, 80f), Hex("7DF4FF")).fontStyle = FontStyle.Bold;
+            Text steerHint = Label(tutorial.transform, "Steer Hint", "Drag the stick to steer\nv", font, 26, TextAnchor.MiddleCenter,
+                new Vector2(150f, 300f), new Vector2(420f, 80f), Hex("7DF4FF"));
+            steerHint.fontStyle = FontStyle.Bold;
+            steerHint.rectTransform.anchorMin = steerHint.rectTransform.anchorMax = new Vector2(0f, 0f);
             // Boost hint, bottom-right above BOOST.
-            Label(tutorial.transform, "Boost Hint", "Push this to boost\nv", font, 24, TextAnchor.MiddleCenter,
-                new Vector2(800f, -300f), new Vector2(320f, 80f), Hex("7DF4FF")).fontStyle = FontStyle.Bold;
+            Text boostHint = Label(tutorial.transform, "Boost Hint", "Push this to boost\nv", font, 26, TextAnchor.MiddleCenter,
+                new Vector2(-150f, 300f), new Vector2(320f, 80f), Hex("7DF4FF"));
+            boostHint.fontStyle = FontStyle.Bold;
+            boostHint.rectTransform.anchorMin = boostHint.rectTransform.anchorMax = new Vector2(1f, 0f);
             Label(tutorial.transform, "Battery Hint", "Watch your battery - grab coins/orbs & reach the Supercharger!  ^", font, 22,
-                TextAnchor.MiddleCenter, new Vector2(0f, 392f), new Vector2(980f, 34f), Hex("FDE68A")).fontStyle = FontStyle.Bold;
+                TextAnchor.MiddleCenter, new Vector2(0f, 290f), new Vector2(980f, 34f), Hex("FDE68A")).fontStyle = FontStyle.Bold;
             Label(tutorial.transform, "Switch Hint", "Hit buttons & switches to unlock the path!", font, 22,
                 TextAnchor.MiddleCenter, new Vector2(0f, -150f), new Vector2(800f, 34f), Hex("7DD3FC")).fontStyle = FontStyle.Bold;
             tutorial.SetActive(false);
@@ -506,6 +527,55 @@ namespace ProjectRivet
                 c.a = 0.6f * (1f - Mathf.Repeat(age * 0.9f, 1f));
                 tutRippleImg.color = c;
             }
+        }
+
+        private void BuildThumbstick(Transform parent)
+        {
+            GameObject go = new GameObject("Thumbstick");
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
+            rt.anchoredPosition = new Vector2(150f, 160f);
+            rt.sizeDelta = new Vector2(190f, 190f);
+            Image track = go.AddComponent<Image>();
+            track.sprite = CircleSprite();
+            track.color = new Color(0.06f, 0.10f, 0.18f, 0.45f);
+            track.raycastTarget = true;
+
+            GameObject knobGo = new GameObject("Knob");
+            knobGo.transform.SetParent(go.transform, false);
+            RectTransform knob = knobGo.AddComponent<RectTransform>();
+            knob.anchorMin = knob.anchorMax = new Vector2(0.5f, 0.5f);
+            knob.sizeDelta = new Vector2(84f, 84f);
+            Image knobImg = knobGo.AddComponent<Image>();
+            knobImg.sprite = CircleSprite();
+            knobImg.color = new Color(0f, 0.9f, 1f, 0.85f);
+            knobImg.raycastTarget = false;
+
+            RivetThumbstick stick = go.AddComponent<RivetThumbstick>();
+            stick.Knob = knob;
+            stick.Radius = 70f;
+            stick.Changed = v => game.SetTouchSteer(v);
+        }
+
+        private static Sprite circleSprite;
+        private static Sprite CircleSprite()
+        {
+            if (circleSprite != null) return circleSprite;
+            const int n = 128;
+            Texture2D tex = new Texture2D(n, n, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            float c = (n - 1) * 0.5f;
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c));
+                    float a = Mathf.Clamp01(c - d);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            tex.Apply();
+            circleSprite = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
+            return circleSprite;
         }
 
         private void HoldButton(Transform parent, string text, Vector2 anchor, Vector2 pos, Vector2 dim,
@@ -550,7 +620,7 @@ namespace ProjectRivet
         public static string ControlHint(bool multiline)
         {
             if (Application.isMobilePlatform)
-                return "Drag to Fling  •  Hold ◀ ▶ to Steer  •  Tap to Flap  •  BOOST";
+                return "Drag to Fling  •  Drag the Stick to Steer  •  Tap to Flap  •  BOOST";
             return "Drag to Fling  •  Arrow Keys to Steer  •  SPACE to Flap  •  SHIFT to Boost";
         }
 
@@ -815,6 +885,10 @@ namespace ProjectRivet
                 Slate).onClick.AddListener(() => game.ReturnToMenu());
             TextButton(card, font, "GARAGE", new Vector2(0f, -130f), new Vector2(260f, 58f),
                 Slate).onClick.AddListener(ShowGarage);
+#if UNITY_STANDALONE
+            TextButton(card, font, "QUIT", new Vector2(0f, -210f), new Vector2(260f, 58f),
+                Slate).onClick.AddListener(() => Application.Quit());
+#endif
             pause.SetActive(false);
         }
 
@@ -1075,5 +1149,55 @@ namespace ProjectRivet
         public void OnPointerDown(UnityEngine.EventSystems.PointerEventData e) { Down?.Invoke(); }
         public void OnPointerUp(UnityEngine.EventSystems.PointerEventData e) { Up?.Invoke(); }
         public void OnPointerExit(UnityEngine.EventSystems.PointerEventData e) { Up?.Invoke(); }
+    }
+
+    // Fluid virtual thumbstick. Tracks its own pointerId so a second finger tapping to jump never steals it.
+    public sealed class RivetThumbstick : MonoBehaviour, UnityEngine.EventSystems.IPointerDownHandler,
+        UnityEngine.EventSystems.IDragHandler, UnityEngine.EventSystems.IPointerUpHandler
+    {
+        public RectTransform Knob;
+        public float Radius = 70f;
+        public System.Action<float> Changed;
+        private int activePointer = int.MinValue;
+
+        public void OnPointerDown(UnityEngine.EventSystems.PointerEventData e)
+        {
+            if (activePointer != int.MinValue) return;
+            activePointer = e.pointerId;
+            Move(e);
+        }
+
+        public void OnDrag(UnityEngine.EventSystems.PointerEventData e)
+        {
+            if (e.pointerId != activePointer) return;
+            Move(e);
+        }
+
+        public void OnPointerUp(UnityEngine.EventSystems.PointerEventData e)
+        {
+            if (e.pointerId != activePointer) return;
+            activePointer = int.MinValue;
+            if (Knob != null) Knob.anchoredPosition = Vector2.zero;
+            Changed?.Invoke(0f);
+        }
+
+        private void OnDisable()
+        {
+            activePointer = int.MinValue;
+            if (Knob != null) Knob.anchoredPosition = Vector2.zero;
+            Changed?.Invoke(0f);
+        }
+
+        private void Move(UnityEngine.EventSystems.PointerEventData e)
+        {
+            RectTransform rt = (RectTransform)transform;
+            Vector2 local;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, e.position, e.pressEventCamera, out local)) return;
+            float x = Mathf.Clamp(local.x / Mathf.Max(1f, Radius), -1f, 1f);
+            if (Knob != null) Knob.anchoredPosition = new Vector2(x * Radius, 0f);
+            float mag = Mathf.Abs(x);
+            float steer = mag < 0.10f ? 0f : Mathf.Sign(x) * (mag - 0.10f) / 0.90f;
+            Changed?.Invoke(steer);
+        }
     }
 }

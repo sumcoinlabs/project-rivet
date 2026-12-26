@@ -57,7 +57,7 @@ public static class RivetReleaseBuilder
             return BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = scenes,
-                locationPathName = Path.Combine(dir, "FlapNCharge-v0.2.0.apk"),
+                locationPathName = Path.Combine(dir, "FlapNCharge-v0.2.1.apk"),
                 target = BuildTarget.Android,
                 targetGroup = BuildTargetGroup.Android,
                 options = BuildOptions.None,
@@ -125,7 +125,7 @@ public static class RivetReleaseBuilder
 
         PlayerSettings.productName = "Flap N Charge";
         PlayerSettings.companyName = "Sigma Systems Inc";
-        PlayerSettings.bundleVersion = "0.2.0";
+        PlayerSettings.bundleVersion = "0.2.1";
         foreach (NamedBuildTarget t in new[] { NamedBuildTarget.Android, NamedBuildTarget.iOS, NamedBuildTarget.Standalone })
         {
             string current = PlayerSettings.GetApplicationIdentifier(t);
