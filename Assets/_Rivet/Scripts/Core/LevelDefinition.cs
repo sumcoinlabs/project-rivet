@@ -22,7 +22,9 @@ namespace ProjectRivet
         Gate,
         ChargePad,
         Bridge,
-        Goal
+        Goal,
+        Checkpoint,
+        ChargeOrb
     }
 
     [Serializable]
@@ -50,10 +52,11 @@ namespace ProjectRivet
         public int Index;
         public string Title;
         public string Hint;
-        public string Backdrop = "backdrop_city";
+        public string Backdrop = "backdrop_plaza";
         public Vector2 Spawn;
-        public Vector2 CamMin = new Vector2(-6.2f, -3.6f);
-        public Vector2 CamMax = new Vector2(6.2f, 3.8f);
+        public Vector2 Goal;
+        public Vector2 CamMin = new Vector2(-10f, -3.6f);
+        public Vector2 CamMax = new Vector2(28f, 5.2f);
         public float KillY = -4.1f;
         public int SwitchesRequired;
         public readonly List<PieceDef> Pieces = new List<PieceDef>();

@@ -34,6 +34,9 @@ namespace ProjectRivet
         private bool hintVisible;
         private int lastStars;
         private int lastRunCoins;
+        private bool hasCheckpoint;
+        private Vector3 checkpointPos;
+        private float missionUntil;
 
         public bool IsActive => playing && !failed && !won && !paused && (ads == null || !ads.IsShowing);
         public bool IsWon => won;
@@ -84,7 +87,7 @@ namespace ProjectRivet
             if (sceneCamera.GetComponent<AudioListener>() == null)
                 sceneCamera.gameObject.AddComponent<AudioListener>();
             sceneCamera.clearFlags = CameraClearFlags.SolidColor;
-            sceneCamera.backgroundColor = new Color(0.07f, 0.10f, 0.18f);
+            sceneCamera.backgroundColor = new Color(0.043f, 0.055f, 0.078f);
             sceneCamera.orthographic = true;
             sceneCamera.transform.rotation = Quaternion.identity;
             FitCamera();
@@ -96,6 +99,8 @@ namespace ProjectRivet
             float aspect = Mathf.Max(0.1f, (float)Screen.width / Mathf.Max(1, Screen.height));
             sceneCamera.orthographicSize = Mathf.Max(4.2f, 6.8f / aspect);
         }
+
+        public Sprite GetArt(string name) => Artwork(name);
 
         private Sprite Artwork(string name)
         {
@@ -115,7 +120,7 @@ namespace ProjectRivet
             menuBackdrop = new GameObject("Menu backdrop");
             menuBackdrop.transform.position = new Vector3(0f, 0.2f, 2.4f);
             SpriteRenderer sr = menuBackdrop.AddComponent<SpriteRenderer>();
-            sr.sprite = Artwork("backdrop_city");
+            sr.sprite = Artwork("backdrop_plaza");
             sr.sortingOrder = -100;
             if (sr.sprite != null)
             {
@@ -162,6 +167,7 @@ namespace ProjectRivet
             playing = true;
             hintVisible = false;
             coins = 0;
+            hasCheckpoint = false;
             activeSwitches.Clear();
             links.Clear();
             levelIndex = Mathf.Clamp(next, 0, SaveData.LevelCount - 1);
@@ -172,8 +178,29 @@ namespace ProjectRivet
             runStarted = Time.time;
             FitCamera();
             ui.ShowHud();
-            Notice(level.Hint, 4f);
+            ui.ShowMissionCallout(true);
+            ui.ShowControlOverlay(true);
+            missionUntil = Time.unscaledTime + 1.15f;
+            Notice("MISSION: REACH THE HYPERCHARGER!", 1.15f);
             RefreshHud();
+        }
+
+        public void NotifyPlayerMoved()
+        {
+            ui?.ShowControlOverlay(false);
+        }
+
+        public void ActivateCheckpoint(Vector3 at)
+        {
+            hasCheckpoint = true;
+            checkpointPos = at;
+            Notice("CHECKPOINT  •  BATTERY 100%", 1.4f);
+        }
+
+        public void CollectOrb(GameObject orb)
+        {
+            if (orb != null) orb.SetActive(false);
+            Notice("CHARGE ORB  •  BOOST", 0.7f);
         }
 
         private void ClearRuntime()
@@ -285,6 +312,13 @@ namespace ProjectRivet
         public void Fail()
         {
             if (!IsActive) return;
+            if (hasCheckpoint && runtime != null && runtime.Car != null)
+            {
+                runtime.Car.Respawn(checkpointPos);
+                audioSys.PlayFail();
+                Notice("RESPAWNED AT CHECKPOINT", 1.4f);
+                return;
+            }
             failed = true;
             if (runtime != null && runtime.Car != null) runtime.Car.Freeze();
             audioSys.PlayFail();
@@ -409,6 +443,18 @@ namespace ProjectRivet
             float battery = runtime != null && runtime.Car != null ? runtime.Car.Energy : 1f;
             ui.RefreshHud("FLAP N CHARGE  /  " + (levelIndex + 1) + "  " + level.Title,
                 status, coins, runtime != null ? runtime.CoinCount : 0, battery, SaveData.Muted);
+            UpdateMissionHud();
+        }
+
+        private void UpdateMissionHud()
+        {
+            if (ui == null || runtime == null || runtime.Car == null || sceneCamera == null) return;
+            Vector3 goal = runtime.GoalPos;
+            Vector3 car = runtime.Car.transform.position;
+            float dist = Vector3.Distance(car, goal);
+            Vector3 view = sceneCamera.WorldToViewportPoint(goal);
+            bool offscreen = view.z < 0f || view.x < 0.04f || view.x > 0.96f || view.y < 0.08f || view.y > 0.92f;
+            ui.RefreshMission(dist, offscreen, view, Time.unscaledTime < missionUntil);
         }
 
         private void Update()
@@ -430,6 +476,7 @@ namespace ProjectRivet
                 FollowCamera();
             }
             if (Time.unscaledTime > noticeUntil) ui?.SetNotice("");
+            if (Time.unscaledTime > missionUntil) ui?.ShowMissionCallout(false);
             if (playing && !won && !failed) RefreshHud();
         }
 

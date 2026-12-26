@@ -105,6 +105,65 @@ namespace ProjectRivet
         }
     }
 
+    public sealed class MiniCheckpoint : MonoBehaviour
+    {
+        private GameManager game;
+        private SpriteRenderer art;
+        private bool lit;
+
+        public void Setup(GameManager owner, SpriteRenderer visual)
+        {
+            game = owner;
+            art = visual;
+        }
+
+        private void OnTriggerEnter(Collider other) => Try(other);
+        private void OnTriggerStay(Collider other) => Try(other);
+
+        private void Try(Collider other)
+        {
+            WingoController car = other.GetComponentInParent<WingoController>();
+            if (car == null) return;
+            car.RefillFull();
+            if (lit) return;
+            lit = true;
+            if (art != null) art.color = new Color(0.35f, 1f, 0.55f);
+            RivetAudio.Instance?.PlayCheckpoint();
+            JuiceFx.Arc(transform.position);
+            game?.ActivateCheckpoint(transform.position + Vector3.up * 0.55f);
+        }
+    }
+
+    public sealed class ChargeOrb : MonoBehaviour
+    {
+        private GameManager game;
+        private float startY;
+        private bool taken;
+
+        public void Setup(GameManager owner)
+        {
+            game = owner;
+            startY = transform.position.y;
+        }
+
+        private void Update()
+        {
+            transform.position = new Vector3(transform.position.x,
+                startY + Mathf.Sin(Time.time * 3.4f) * 0.12f, transform.position.z);
+        }
+
+        private void OnTriggerEnter(Collider other)
+        {
+            if (taken) return;
+            WingoController car = other.GetComponentInParent<WingoController>();
+            if (car == null) return;
+            taken = true;
+            car.ApplyOrbBoost();
+            RivetAudio.Instance?.PlayCoin();
+            game?.CollectOrb(gameObject);
+        }
+    }
+
     public sealed class CoinPickup : MonoBehaviour
     {
         private GameManager game;

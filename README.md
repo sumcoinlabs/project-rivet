@@ -17,12 +17,13 @@ Unity **6.3 LTS** (`6000.3.7f1`) URP physics puzzler. Original IP — no Tesla l
 | --- | --- | --- |
 | Drive / steer | Left / Right arrows | On-screen motion after landing |
 | Aim hop | Up / Down arrows | Drag |
-| Fling / hop | Space on a platform, or drag-and-release | Drag the car and release (slingshot) |
-| Falcon-wing flap | Tap Space while airborne; hold to glide | Tap / hold while airborne |
+| Flap | Space or tap, on the pad or in the air | Tap |
+| Fling | Drag back and release | Drag back and release |
+| Steer | A/D or Left/Right arrows | Drag aim |
 | Retry | R | HUD Retry |
 | Pause | Esc | HUD Pause |
 
-Wing Battery drains while flapping/gliding and refills on platforms and charge pads.
+Wing Battery is generous, recharges passively, and instantly refills on platforms, checkpoints, and charge orbs. Longer courses include Mini-Charger checkpoints that respawn the car.
 
 ## Cars (original designs)
 

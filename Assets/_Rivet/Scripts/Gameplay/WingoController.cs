@@ -1,4 +1,4 @@
-// Fork-and-fling launches plus mid-air falcon-wing flaps. Input System only.
+// Snappy flap / slingshot controls. Space or tap always flaps, even from a standstill.
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -14,19 +14,21 @@ namespace ProjectRivet
         private CarStats stats;
         private bool pointerAiming;
         private Vector2 pointerStart;
-        private float aimDegrees = 58f;
+        private float aimDegrees = 52f;
         public int Facing { get; private set; } = 1;
         private float lastLaunch = -2f;
         private float lastFlap = -2f;
         private bool frozen;
         private float energy = 1f;
         private float squash = 1f;
-        private const float LaunchDelay = 0.28f;
-        private const float FlapCooldown = 0.16f;
+        private bool moved;
+        private const float LaunchDelay = 0.18f;
+        private const float FlapCooldown = 0.11f;
 
         public float Energy => stats == null ? energy : energy / Mathf.Max(0.01f, stats.BatteryMax);
         public float RawEnergy => energy;
         public bool Frozen => frozen;
+        public bool HasMoved => moved;
 
         public void Setup(GameManager game, Rigidbody rigid, CarRig carRig, Camera camera, CarStats carStats)
         {
@@ -38,7 +40,6 @@ namespace ProjectRivet
             energy = stats.BatteryMax;
         }
 
-        // Kept so older verifier reflection still finds a Setup entry point.
         public void Setup(FirstFlightGame game, Rigidbody rigid, Transform left, Transform right, Camera camera)
         {
             Body = rigid;
@@ -51,8 +52,8 @@ namespace ProjectRivet
             {
                 float x = (i - 1) * 0.38f;
                 Vector3 origin = transform.position + new Vector3(x, -0.18f, 0f);
-                if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 0.34f, 1 << GameManager.SolidLayer)
-                    && hit.normal.y > 0.42f)
+                if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 0.36f, 1 << GameManager.SolidLayer)
+                    && hit.normal.y > 0.40f)
                     return true;
             }
             return false;
@@ -68,13 +69,13 @@ namespace ProjectRivet
                 if (kb.upArrowKey.isPressed) aimInput += 1f;
                 if (kb.downArrowKey.isPressed) aimInput -= 1f;
             }
-            aimDegrees = Mathf.Clamp(aimDegrees + aimInput * 57f * Time.deltaTime, 28f, 82f);
+            aimDegrees = Mathf.Clamp(aimDegrees + aimInput * 57f * Time.deltaTime, 28f, 78f);
 
             bool grounded = IsGrounded();
             bool canLaunch = grounded && Time.time - lastLaunch > LaunchDelay;
             ReadPointer(out bool down, out bool up, out bool held, out Vector2 pointer, out int pointerId);
 
-            if (down && canLaunch && !PointerOverUi(pointerId) && pointer.y < Screen.height * 0.88f)
+            if (down && canLaunch && !PointerOverUi(pointerId) && pointer.y < Screen.height * 0.86f)
             {
                 pointerStart = pointer;
                 pointerAiming = true;
@@ -82,59 +83,55 @@ namespace ProjectRivet
             if (pointerAiming && held)
             {
                 Vector2 drag = pointer - pointerStart;
-                if (drag.sqrMagnitude > 180f)
+                if (drag.sqrMagnitude > 160f)
                 {
                     aimDegrees = Mathf.Clamp(Mathf.Atan2(Mathf.Abs(drag.y), Mathf.Max(1f, Mathf.Abs(drag.x)))
-                        * Mathf.Rad2Deg, 28f, 82f);
-                    if (Mathf.Abs(drag.x) > 22f) Face(drag.x > 0f ? 1 : -1);
+                        * Mathf.Rad2Deg, 28f, 78f);
+                    if (Mathf.Abs(drag.x) > 22f) Face(drag.x > 0f ? -1 : 1);
                 }
             }
             if (up && pointerAiming)
             {
                 Vector2 delta = pointer - pointerStart;
                 pointerAiming = false;
-                if (canLaunch)
+                if (canLaunch && delta.magnitude > 28f)
                 {
-                    if (delta.magnitude > 28f)
+                    Vector2 fling = -delta;
+                    if (fling.sqrMagnitude > 1f)
                     {
-                        // Slingshot: fling opposite the pull, Fork N Sausage style.
-                        Vector2 fling = -delta;
-                        if (fling.sqrMagnitude > 1f)
-                        {
-                            aimDegrees = Mathf.Clamp(Mathf.Atan2(Mathf.Abs(fling.y), Mathf.Max(1f, Mathf.Abs(fling.x)))
-                                * Mathf.Rad2Deg, 28f, 82f);
-                            if (Mathf.Abs(fling.x) > 18f) Face(fling.x > 0f ? 1 : -1);
-                        }
-                        float power = Mathf.Clamp(delta.magnitude / 180f, 0.55f, 1.25f);
-                        Launch(power);
+                        aimDegrees = Mathf.Clamp(Mathf.Atan2(Mathf.Abs(fling.y), Mathf.Max(1f, Mathf.Abs(fling.x)))
+                            * Mathf.Rad2Deg, 28f, 78f);
+                        if (Mathf.Abs(fling.x) > 18f) Face(fling.x > 0f ? 1 : -1);
                     }
-                    else Launch(1f);
+                    float power = Mathf.Clamp(delta.magnitude / 170f, 0.6f, 1.3f);
+                    Launch(power);
                 }
+                else if (delta.magnitude <= 28f) TryFlap();
             }
 
-            if (kb != null && kb.spaceKey.wasPressedThisFrame)
-            {
-                if (canLaunch) Launch(1f);
-                else TryFlap();
-            }
-            if (up && !grounded && !pointerAiming) TryFlap();
+            bool flapPressed = (kb != null && kb.spaceKey.wasPressedThisFrame) ||
+                               (up && !pointerAiming && !grounded) ||
+                               (down && !grounded && !PointerOverUi(pointerId));
+            if (kb != null && kb.spaceKey.wasPressedThisFrame) TryFlap();
+            else if (flapPressed) TryFlap();
 
-            bool glide = !grounded && energy > 0f &&
-                         ((kb != null && kb.spaceKey.isPressed) || (held && !pointerAiming));
-            CarVisualBuilder.AnimateDoors(rig, glide || Time.time - lastFlap < 0.18f, Time.time);
+            bool flapping = Time.time - lastFlap < 0.2f;
+            CarVisualBuilder.AnimateDoors(rig, flapping, Time.time);
             CarVisualBuilder.SpinWheels(rig, Body != null ? Body.linearVelocity.x : 0f);
             CarVisualBuilder.PulseLights(rig, director.IsWon);
 
-            squash = Mathf.Lerp(squash, 1f, Time.deltaTime * 8f);
+            squash = Mathf.Lerp(squash, 1f, Time.deltaTime * 9f);
             if (rig != null && rig.BodyVisual != null)
-            {
-                float sx = GetBaseScaleX() * Facing;
-                float sy = GetBaseScaleY() * squash;
-                rig.BodyVisual.localScale = new Vector3(sx, sy, 1f);
-            }
+                rig.BodyVisual.localScale = new Vector3(GetBaseScaleX() * Facing, GetBaseScaleY() * squash, 1f);
 
-            Vector2 preview = LaunchVector(1f);
-            director.Aim(transform.position + new Vector3(0f, 0.2f, 0f), preview, grounded && canLaunch);
+            Vector2 preview = pointerAiming ? LaunchVector(1f) : new Vector2(Facing * 4.2f, 5.4f);
+            director.Aim(transform.position + new Vector3(0f, 0.2f, 0f), preview, grounded && (canLaunch || pointerAiming));
+
+            if (!moved && Body != null && Body.linearVelocity.sqrMagnitude > 0.35f)
+            {
+                moved = true;
+                director.NotifyPlayerMoved();
+            }
         }
 
         private float baseScaleX = -1f, baseScaleY = -1f;
@@ -158,35 +155,27 @@ namespace ProjectRivet
             int direction = 0;
             if (kb != null)
             {
-                if (kb.leftArrowKey.isPressed) direction--;
-                if (kb.rightArrowKey.isPressed) direction++;
+                if (kb.leftArrowKey.isPressed || kb.aKey.isPressed) direction--;
+                if (kb.rightArrowKey.isPressed || kb.dKey.isPressed) direction++;
             }
             bool grounded = IsGrounded();
             Vector3 velocity = Body.linearVelocity;
-            if (grounded && Time.time - lastLaunch > 0.16f)
+            if (grounded)
             {
                 if (direction != 0) Face(direction);
                 float target = direction * stats.GroundSpeed;
-                velocity.x = Mathf.MoveTowards(velocity.x, target, 11f * Time.fixedDeltaTime);
-                Body.angularVelocity = new Vector3(0f, 0f,
-                    -Mathf.DeltaAngle(0f, transform.eulerAngles.z) * 0.12f);
-                RefillBattery(Time.fixedDeltaTime * 0.42f, false);
+                velocity.x = Mathf.MoveTowards(velocity.x, target, 14f * Time.fixedDeltaTime);
+                RefillFull();
             }
-            else if (!grounded)
+            else
             {
-                velocity.x = Mathf.Clamp(velocity.x + direction * 2.1f * Time.fixedDeltaTime, -5.4f, 5.4f);
-                bool glide = energy > 0f && Time.time - lastLaunch > 0.10f &&
-                             ((kb != null && kb.spaceKey.isPressed) ||
-                              (Mouse.current != null && Mouse.current.leftButton.isPressed && !pointerAiming) ||
-                              (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed &&
-                               !pointerAiming));
-                if (glide)
-                {
-                    velocity.y = Mathf.Min(velocity.y + stats.GlideLift * Time.fixedDeltaTime, 5.1f);
-                    energy = Mathf.Max(0f, energy - Time.fixedDeltaTime * stats.BatteryDrain);
-                }
-                Body.angularVelocity = new Vector3(0f, 0f, Mathf.Clamp(Body.angularVelocity.z, -3.4f, 3.4f));
+                velocity.x = Mathf.Clamp(velocity.x + direction * 3.2f * Time.fixedDeltaTime, -6.2f, 6.2f);
+                energy = Mathf.Min(stats.BatteryMax, energy + Time.fixedDeltaTime * 0.08f * stats.BatteryMax);
             }
+
+            // Keep the EV upright and controllable.
+            float tilt = Mathf.DeltaAngle(0f, transform.eulerAngles.z);
+            Body.angularVelocity = new Vector3(0f, 0f, -tilt * 0.18f);
             Body.linearVelocity = velocity;
         }
 
@@ -202,44 +191,56 @@ namespace ProjectRivet
             lastLaunch = Time.time;
             Vector2 shot = LaunchVector(power);
             Body.linearVelocity = new Vector3(shot.x, shot.y, 0f);
-            Body.angularVelocity = new Vector3(0f, 0f, -Facing * 1.15f);
-            squash = 0.72f;
-            energy = Mathf.Min(stats.BatteryMax, energy + 0.18f);
+            squash = 0.74f;
             RivetAudio.Instance?.PlayLaunch();
             JuiceFx.Dust(transform.position);
+            MarkMoved();
         }
 
         public void TryFlap()
         {
-            if (frozen || IsGrounded() || energy <= 0.04f || Time.time - lastFlap < FlapCooldown) return;
+            if (frozen || Time.time - lastFlap < FlapCooldown) return;
+            if (energy < 0.02f) energy = stats.BatteryMax * 0.18f;
             lastFlap = Time.time;
             Vector3 v = Body.linearVelocity;
-            v.y = Mathf.Max(v.y, 0.4f) + stats.FlapImpulse;
+            v.y = Mathf.Max(v.y, 0.15f) + stats.FlapImpulse;
+            v.x += Facing * 1.55f;
             Body.linearVelocity = v;
-            energy = Mathf.Max(0f, energy - 0.12f * stats.BatteryDrain / 0.28f);
-            squash = 1.18f;
+            energy = Mathf.Max(0.08f, energy - 0.045f * stats.BatteryMax);
+            squash = 1.16f;
             RivetAudio.Instance?.PlayFlap();
             JuiceFx.Puff(transform.position + Vector3.up * 0.2f);
+            MarkMoved();
         }
 
         public void SuperFlap()
         {
-            energy = stats.BatteryMax;
-            if (!IsGrounded())
-            {
-                Vector3 v = Body.linearVelocity;
-                v.y = Mathf.Max(v.y, 0f) + stats.FlapImpulse * 1.55f;
-                Body.linearVelocity = v;
-            }
-            lastFlap = Time.time;
-            RivetAudio.Instance?.PlayFlap();
-            JuiceFx.Puff(transform.position);
+            RefillFull();
+            TryFlap();
+            Vector3 v = Body.linearVelocity;
+            v.y += stats.FlapImpulse * 0.45f;
+            Body.linearVelocity = v;
+        }
+
+        public void RefillFull()
+        {
+            if (stats != null) energy = stats.BatteryMax;
         }
 
         public void RefillBattery(float amount, bool fromPad)
         {
-            energy = Mathf.Min(stats.BatteryMax, energy + amount * stats.BatteryMax);
-            if (fromPad && Time.frameCount % 12 == 0) JuiceFx.Arc(transform.position);
+            if (fromPad) RefillFull();
+            else if (stats != null) energy = Mathf.Min(stats.BatteryMax, energy + amount * stats.BatteryMax);
+        }
+
+        public void ApplyOrbBoost()
+        {
+            RefillFull();
+            Vector3 v = Body.linearVelocity;
+            v.y = Mathf.Max(v.y, 0f) + 2.4f;
+            v.x += Facing * 1.2f;
+            Body.linearVelocity = v;
+            JuiceFx.Arc(transform.position);
         }
 
         public void NotifyBounce(bool spring)
@@ -248,9 +249,18 @@ namespace ProjectRivet
             if (!spring) RivetAudio.Instance?.PlayBounce();
         }
 
-        public void Face(int dir)
+        public void Face(int dir) => Facing = dir >= 0 ? 1 : -1;
+
+        public void Respawn(Vector3 at)
         {
-            Facing = dir >= 0 ? 1 : -1;
+            frozen = false;
+            if (Body == null) return;
+            Body.isKinematic = false;
+            transform.position = at;
+            transform.rotation = Quaternion.identity;
+            Body.linearVelocity = Vector3.zero;
+            Body.angularVelocity = Vector3.zero;
+            RefillFull();
         }
 
         public void Freeze()
@@ -260,6 +270,13 @@ namespace ProjectRivet
             Body.linearVelocity = Vector3.zero;
             Body.angularVelocity = Vector3.zero;
             Body.isKinematic = true;
+        }
+
+        private void MarkMoved()
+        {
+            if (moved) return;
+            moved = true;
+            director?.NotifyPlayerMoved();
         }
 
         private void OnCollisionEnter(Collision collision)
@@ -273,6 +290,7 @@ namespace ProjectRivet
                     collision.collider.GetComponent<SpringPad>() == null)
                     RivetAudio.Instance?.PlayBounce();
             }
+            if (collision.collider.gameObject.layer == GameManager.SolidLayer) RefillFull();
         }
 
         private static void ReadPointer(out bool down, out bool up, out bool held, out Vector2 pointer, out int id)

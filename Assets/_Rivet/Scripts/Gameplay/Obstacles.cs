@@ -232,14 +232,14 @@ namespace ProjectRivet
         private void OnTriggerStay(Collider other)
         {
             WingoController car = other.GetComponentInParent<WingoController>();
-            if (car != null) car.RefillBattery(Time.deltaTime * 1.8f, true);
+            if (car != null) car.RefillFull();
         }
 
         private void OnCollisionStay(Collision collision)
         {
             WingoController car = collision.rigidbody != null
                 ? collision.rigidbody.GetComponent<WingoController>() : null;
-            if (car != null) car.RefillBattery(Time.fixedDeltaTime * 1.8f, true);
+            if (car != null) car.RefillFull();
         }
     }
 

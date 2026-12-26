@@ -169,24 +169,24 @@ namespace ProjectRivet
             {
                 Id = 0, Name = "Model Gull", Blurb = "Pearl SUV with falcon doors. Balanced launch and battery.",
                 BodySprite = "car_gull_body", DoorSprite = "car_gull_door",
-                Mass = 1.05f, LaunchSpeed = 6.15f, FlapImpulse = 3.55f, GlideLift = 3.1f,
-                BatteryMax = 1f, BatteryDrain = 0.28f, Bounce = 0.08f, GroundSpeed = 2.15f,
+                Mass = 1.05f, LaunchSpeed = 6.35f, FlapImpulse = 4.15f, GlideLift = 2.4f,
+                BatteryMax = 1.6f, BatteryDrain = 0.12f, Bounce = 0.08f, GroundSpeed = 2.35f,
                 Tint = new Color(0.86f, 0.89f, 0.92f), CoinCost = 0
             },
             new CarStats
             {
                 Id = 1, Name = "Aero GT", Blurb = "Red fastback. Faster launch and a sleeker glide.",
                 BodySprite = "car_aero_body", DoorSprite = "car_aero_door",
-                Mass = 0.92f, LaunchSpeed = 6.85f, FlapImpulse = 3.85f, GlideLift = 3.45f,
-                BatteryMax = 0.95f, BatteryDrain = 0.30f, Bounce = 0.06f, GroundSpeed = 2.45f,
+                Mass = 0.92f, LaunchSpeed = 7.05f, FlapImpulse = 4.45f, GlideLift = 2.6f,
+                BatteryMax = 1.5f, BatteryDrain = 0.13f, Bounce = 0.06f, GroundSpeed = 2.65f,
                 Tint = new Color(0.78f, 0.16f, 0.18f), CoinCost = SaveData.AeroCost
             },
             new CarStats
             {
                 Id = 2, Name = "Apex Wedge", Blurb = "Brushed-steel truck. Heavier bounce and extra wing battery.",
                 BodySprite = "car_apex_body", DoorSprite = "car_apex_door",
-                Mass = 1.38f, LaunchSpeed = 5.70f, FlapImpulse = 3.25f, GlideLift = 2.85f,
-                BatteryMax = 1.35f, BatteryDrain = 0.24f, Bounce = 0.18f, GroundSpeed = 1.85f,
+                Mass = 1.38f, LaunchSpeed = 5.95f, FlapImpulse = 3.95f, GlideLift = 2.2f,
+                BatteryMax = 1.9f, BatteryDrain = 0.10f, Bounce = 0.18f, GroundSpeed = 2.05f,
                 Tint = new Color(0.72f, 0.74f, 0.76f), CoinCost = SaveData.ApexCost
             }
         };

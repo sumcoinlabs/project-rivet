@@ -24,7 +24,7 @@ namespace ProjectRivet
         public void Build(Transform canvas, Font uiFont)
         {
             font = uiFont;
-            root = RivetUI.Panel(canvas, "Ad Overlay", new Color(0.02f, 0.02f, 0.04f, 0.92f));
+            root = RivetUI.Panel(canvas, "Ad Overlay", new Color(0.043f, 0.055f, 0.078f, 0.94f));
             RectTransform card = RivetUI.StretchCard(root.transform, "Ad Card");
             title = RivetUI.Label(card, "Ad Title", "TEST INTERSTITIAL AD", font, 34, TextAnchor.MiddleCenter,
                 new Vector2(0f, 150f), new Vector2(720f, 50f), new Color(1f, 0.85f, 0.3f));
@@ -33,7 +33,7 @@ namespace ProjectRivet
             timer = RivetUI.Label(card, "Ad Timer", "3", font, 48, TextAnchor.MiddleCenter,
                 new Vector2(0f, -30f), new Vector2(200f, 70f), Color.white);
             closeBtn = RivetUI.TextButton(card, font, "CLOSE", new Vector2(0f, -150f), new Vector2(240f, 60f),
-                new Color(0.25f, 0.45f, 0.85f));
+                RivetUI.Crimson);
             closeBtn.onClick.AddListener(Close);
             root.SetActive(false);
         }

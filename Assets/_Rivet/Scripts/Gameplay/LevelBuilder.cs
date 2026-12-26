@@ -15,6 +15,7 @@ namespace ProjectRivet
         public ChargerDock Dock;
         public LineRenderer Aim;
         public int CoinCount;
+        public Vector3 GoalPos;
     }
 
     public sealed class LevelBuilder
@@ -33,7 +34,9 @@ namespace ProjectRivet
         public LevelRuntime Build(LevelDefinition level, Camera camera)
         {
             var runtime = new LevelRuntime();
-            Visual(runtime, "Backdrop", level.Backdrop, new Vector3(0f, 0.4f, 2.4f), 18.5f, 10.4f, -100);
+            float midX = (level.CamMin.x + level.CamMax.x) * 0.5f;
+            float span = Mathf.Max(22f, level.CamMax.x - level.CamMin.x + 8f);
+            Visual(runtime, "Backdrop", "backdrop_plaza", new Vector3(midX, 0.6f, 2.6f), span, 12.2f, -100);
             AddBounds(runtime, level);
 
             foreach (PieceDef piece in level.Pieces)
@@ -56,6 +59,8 @@ namespace ProjectRivet
                     case PieceKind.ChargePad: AddChargePad(runtime, piece); break;
                     case PieceKind.Bridge: AddBridge(runtime, piece); break;
                     case PieceKind.Goal: AddGoal(runtime, piece); break;
+                    case PieceKind.Checkpoint: AddCheckpoint(runtime, piece); break;
+                    case PieceKind.ChargeOrb: AddOrb(runtime, piece); break;
                 }
             }
 
@@ -237,7 +242,27 @@ namespace ProjectRivet
             ChargerDock dock = zone.AddComponent<ChargerDock>();
             dock.Setup(game, cable.transform, led.GetComponent<SpriteRenderer>());
             runtime.Dock = dock;
+            runtime.GoalPos = new Vector3(p.X, p.Y, 0f);
             runtime.Objects.Add(zone);
+        }
+
+        private void AddCheckpoint(LevelRuntime runtime, PieceDef p)
+        {
+            GameObject pad = Invisible("Checkpoint", new Vector3(p.X, p.Y, 0f), new Vector3(1.5f, 1.3f, 1f));
+            pad.GetComponent<BoxCollider>().isTrigger = true;
+            GameObject art = Visual(runtime, "Checkpoint art", "checkpoint",
+                new Vector3(p.X + 0.55f, p.Y + 0.35f, 0.02f), 0.62f, 0.95f, 9);
+            pad.AddComponent<MiniCheckpoint>().Setup(game, art.GetComponent<SpriteRenderer>());
+            runtime.Objects.Add(pad);
+        }
+
+        private void AddOrb(LevelRuntime runtime, PieceDef p)
+        {
+            GameObject orb = Invisible("Charge orb", new Vector3(p.X, p.Y, 0f), new Vector3(0.48f, 0.48f, 0.8f));
+            orb.GetComponent<BoxCollider>().isTrigger = true;
+            Visual(runtime, "Orb art", "charge_orb", Vector3.zero, 0.42f, 0.42f, 18, orb.transform);
+            orb.AddComponent<ChargeOrb>().Setup(game);
+            runtime.Objects.Add(orb);
         }
 
         private void SpawnCar(LevelRuntime runtime, Vector2 spawn, Camera camera)
@@ -249,8 +274,8 @@ namespace ProjectRivet
             Rigidbody rb = car.AddComponent<Rigidbody>();
             rb.mass = stats.Mass;
             rb.useGravity = true;
-            rb.linearDamping = 0.12f;
-            rb.angularDamping = 1.6f;
+            rb.linearDamping = 0.08f;
+            rb.angularDamping = 4.2f;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
             rb.constraints = RigidbodyConstraints.FreezePositionZ |
@@ -277,7 +302,7 @@ namespace ProjectRivet
             LineRenderer line = holder.AddComponent<LineRenderer>();
             line.positionCount = 26;
             line.useWorldSpace = true;
-            line.widthMultiplier = 0.05f;
+            line.widthMultiplier = 0.07f;
             line.numCapVertices = 4;
             Shader shader = Shader.Find("Sprites/Default");
             if (shader != null)
@@ -286,8 +311,14 @@ namespace ProjectRivet
                 materials.Add(mat);
                 line.material = mat;
             }
-            line.startColor = new Color(0.53f, 1f, 0.91f, 0.95f);
-            line.endColor = new Color(0.53f, 1f, 0.91f, 0.05f);
+            line.startColor = new Color(0f, 0.83f, 1f, 0.95f);
+            line.endColor = new Color(0f, 0.83f, 1f, 0.08f);
+            line.textureMode = LineTextureMode.Tile;
+            Texture2D dash = new Texture2D(16, 1, TextureFormat.RGBA32, false);
+            for (int i = 0; i < 16; i++) dash.SetPixel(i, 0, i < 9 ? Color.white : new Color(1f, 1f, 1f, 0.05f));
+            dash.Apply();
+            dash.wrapMode = TextureWrapMode.Repeat;
+            if (line.material != null) line.material.mainTexture = dash;
             line.sortingOrder = 45;
             runtime.Aim = line;
         }

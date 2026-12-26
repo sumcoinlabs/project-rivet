@@ -22,11 +22,11 @@ namespace ProjectRivet
             var rig = new CarRig { Root = parent };
 
             GameObject body = SpriteChild(parent, "EV body", artwork(stats.BodySprite),
-                new Vector3(0f, 0.04f, 0f), 1.58f, 0.70f, 20);
+                new Vector3(0f, 0.06f, 0f), 1.72f, 0.86f, 20);
             rig.BodyVisual = body.transform;
 
-            rig.WheelRear = Wheel(parent, artwork("car_wheel"), new Vector3(-0.42f, -0.20f, -0.01f), 22);
-            rig.WheelFront = Wheel(parent, artwork("car_wheel"), new Vector3(0.42f, -0.20f, -0.01f), 22);
+            rig.WheelRear = Wheel(parent, artwork("car_wheel"), new Vector3(-0.44f, -0.22f, -0.01f), 22);
+            rig.WheelFront = Wheel(parent, artwork("car_wheel"), new Vector3(0.46f, -0.22f, -0.01f), 22);
 
             rig.DoorLeft = Door(parent, artwork(stats.DoorSprite), new Vector3(-0.18f, 0.28f, -0.02f), 24, false);
             rig.DoorRight = Door(parent, artwork(stats.DoorSprite), new Vector3(0.16f, 0.30f, -0.03f), 23, true);
@@ -44,7 +44,7 @@ namespace ProjectRivet
         {
             if (rig == null || rig.DoorLeft == null) return;
             float beat = flapping ? Mathf.Sin(time * 20f) * 10f : 0f;
-            float open = flapping ? 68f : 8f;
+            float open = flapping ? 72f : 0f;
             rig.DoorLeft.localRotation = Quaternion.Slerp(rig.DoorLeft.localRotation,
                 Quaternion.Euler(0f, 0f, open + beat), Time.deltaTime * 16f);
             rig.DoorRight.localRotation = Quaternion.Slerp(rig.DoorRight.localRotation,
