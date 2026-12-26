@@ -204,6 +204,8 @@ namespace ProjectRivet
                 || director.ConsumeBoostRequest();
             if (boostPressed) Boost();
 
+            if (director.ConsumeFlapRequest()) TryFlap();
+
             bool flapping = Time.time - lastFlap < 0.2f;
             CarVisualBuilder.AnimateDoors(rig, flapping, Time.time);
             CarVisualBuilder.SpinWheels(rig, Body != null ? Body.linearVelocity.x : 0f);
@@ -264,7 +266,13 @@ namespace ProjectRivet
 
             SampleRoad(grounded);
 
-            if (grounded && onRoad && stats != null)
+            // A flap, launch, or boost must be allowed to leave the road: while the car is rising
+            // (or just fired one of those), road driving must not overwrite the upward velocity.
+            bool launchingUp = Time.time - lastFlap < 0.22f
+                || Time.time - lastLaunch < 0.22f
+                || Time.time - lastBoost < 0.28f
+                || velocity.y > 0.75f;
+            if (grounded && onRoad && !launchingUp && stats != null)
             {
                 DriveOnRoad(ref velocity);
             }
@@ -504,12 +512,16 @@ namespace ProjectRivet
             lastBoost = Time.time;
             energy = Mathf.Max(0f, energy - stats.BatteryMax * 0.35f);
             Vector3 v = Body.linearVelocity;
-            v.x = Facing * Mathf.Max(Mathf.Abs(v.x) + 4.2f, stats.LaunchSpeed * 1.15f);
-            v.y = Mathf.Max(v.y, 0f) + 1.1f;
+            // Strong forward surge plus a crisp upward hop, on flat ground, hills, and in the air.
+            v.x = Facing * Mathf.Max(Mathf.Abs(v.x) + 5.5f, stats.LaunchSpeed * 1.25f);
+            v.y = Mathf.Max(v.y, 0f) + 2.2f;
             Body.linearVelocity = v;
             squash = 0.82f;
             RivetAudio.Instance?.PlayLaunch();
-            JuiceFx.BoostTrail(transform.position + new Vector3(-Facing * 0.9f, 0f, 0f), Facing);
+            RivetAudio.Instance?.PlaySpring();
+            Vector3 tail = transform.position + new Vector3(-Facing * 0.9f, 0f, 0f);
+            JuiceFx.BoostTrail(tail, Facing);
+            JuiceFx.Thruster(tail + Vector3.down * 0.1f, Facing);
             MarkMoved();
         }
 

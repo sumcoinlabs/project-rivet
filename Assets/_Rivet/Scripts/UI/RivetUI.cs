@@ -397,6 +397,9 @@ namespace ProjectRivet
                 () => game.SetTouchSteer(1), () => game.SetTouchSteer(0));
             HoldButton(hud.transform, "BOOST", new Vector2(1f, 0f), new Vector2(-130f, 170f), new Vector2(190f, 100f),
                 () => game.RequestBoost(), null);
+            // Dedicated right-thumb FLAP button beside BOOST for phones and tablets.
+            HoldButton(hud.transform, "FLAP", new Vector2(1f, 0f), new Vector2(-345f, 170f), new Vector2(190f, 100f),
+                () => game.RequestFlap(), null);
 
             hud.SetActive(false);
         }
@@ -412,7 +415,7 @@ namespace ProjectRivet
             rt.sizeDelta = dim;
             Image img = go.AddComponent<Image>();
             Round(img, PillSprite);
-            img.color = text == "BOOST" ? ElectricBlue : HudPill;
+            img.color = text == "BOOST" ? ElectricBlue : (text == "FLAP" ? Hex("0EA5A4") : HudPill);
             Label(go.transform, "Label", text, font, 30, TextAnchor.MiddleCenter, Vector2.zero, dim, Color.white).fontStyle = FontStyle.Bold;
             HoldRelay relay = go.AddComponent<HoldRelay>();
             relay.Down = onDown;
