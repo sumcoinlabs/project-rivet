@@ -17,10 +17,10 @@ namespace ProjectRivet
         public void Build(Transform canvas, Font font, System.Action completed)
         {
             onDone = completed;
-            root = RivetUI.Panel(canvas, "Age Terms Gate", new Color(0.043f, 0.055f, 0.078f, 0.96f));
+            root = RivetUI.Panel(canvas, "Age Terms Gate", new Color(0.78f, 0.91f, 0.98f, 0.94f));
             RectTransform card = RivetUI.StretchCard(root.transform, "Gate Card");
             RivetUI.Label(card, "Title", "FLAP N CHARGE", font, 42, TextAnchor.MiddleCenter,
-                new Vector2(0f, 240f), new Vector2(780f, 60f), Color.white);
+                new Vector2(0f, 240f), new Vector2(780f, 60f), RivetUI.Snow);
             RivetUI.Label(card, "Body",
                 "Original physics puzzler. Please confirm the Terms of Service & Privacy Policy before play.",
                 font, 22, TextAnchor.MiddleCenter, new Vector2(0f, 160f), new Vector2(760f, 90f),

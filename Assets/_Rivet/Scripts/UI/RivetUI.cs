@@ -30,14 +30,15 @@ namespace ProjectRivet
         private AgeTermsGate gate;
         public AdOverlayUI Ads { get; private set; }
 
-        public static readonly Color Obsidian = Hex("0B0E14");
-        public static readonly Color Carbon = Hex("121721");
-        public static readonly Color Slate = Hex("1B2230");
-        public static readonly Color Hairline = Hex("2D3748");
-        public static readonly Color Snow = Hex("F8FAFC");
-        public static readonly Color Silver = Hex("94A3B8");
+        public static readonly Color Obsidian = Hex("EAF6FF");
+        public static readonly Color Carbon = Hex("FFFFFF");
+        public static readonly Color Slate = Hex("3D7EA6");
+        public static readonly Color Hairline = Hex("B7C6D4");
+        public static readonly Color Snow = Hex("1B2836");
+        public static readonly Color Silver = Hex("3E5163");
         public static readonly Color Crimson = Hex("E31937");
-        public static readonly Color Cyan = Hex("00D4FF");
+        public static readonly Color Cyan = Hex("0B7EA8");
+        public static readonly Color Frost = new Color(1f, 1f, 1f, 0.92f);
 
         public static Color Hex(string hex)
         {
@@ -266,23 +267,21 @@ namespace ProjectRivet
                 new Vector2(0f, 360f), new Vector2(900f, 40f), Snow);
 
             Button mute = CornerButton(hud.transform, font, "MUTE", new Vector2(1f, 1f), new Vector2(-90f, -140f),
-                new Vector2(140f, 48f), Slate);
+                new Vector2(150f, 56f), Slate);
             muteLabel = mute.GetComponentInChildren<Text>();
             mute.onClick.AddListener(() => game.ToggleMute());
             CornerButton(hud.transform, font, "PAUSE", new Vector2(1f, 1f), new Vector2(-250f, -140f),
-                new Vector2(140f, 48f), Slate).onClick.AddListener(() => game.TogglePause());
+                new Vector2(150f, 56f), Slate).onClick.AddListener(() => game.TogglePause());
             CornerButton(hud.transform, font, "RETRY", new Vector2(1f, 1f), new Vector2(-410f, -140f),
-                new Vector2(140f, 48f), Slate).onClick.AddListener(() => game.RetryLevel());
+                new Vector2(150f, 56f), Slate).onClick.AddListener(() => game.RetryLevel());
             CornerButton(hud.transform, font, "?", new Vector2(0f, 1f), new Vector2(70f, -140f),
                 new Vector2(64f, 48f), Crimson).onClick.AddListener(() => ShowControlOverlay(true));
             CornerButton(hud.transform, font, "STUCK?", new Vector2(0f, 0f), new Vector2(120f, 70f),
                 new Vector2(180f, 52f), Crimson).onClick.AddListener(() => ShowStuck(true));
-            hintStrip = Label(hud.transform, "Hint",
-                "SPACE / TAP to Flap  •  DRAG & RELEASE to Fling  •  Land in the Red Hypercharger!",
-                font, 18, TextAnchor.MiddleCenter, new Vector2(0f, -430f), new Vector2(1100f, 30f), Silver);
-            controlCard = Panel(hud.transform, "Control Overlay", new Color(0.043f, 0.055f, 0.078f, 0.82f));
-            controlOverlay = Label(controlCard.transform, "Controls",
-                "SPACE / TAP to Flap  •  DRAG & RELEASE to Fling\nLand in the Red Hypercharger!",
+            hintStrip = Label(hud.transform, "Hint", ControlHint(false),
+                font, 18, TextAnchor.MiddleCenter, new Vector2(0f, -430f), new Vector2(1100f, 30f), Snow);
+            controlCard = Panel(hud.transform, "Control Overlay", new Color(1f, 1f, 1f, 0.88f));
+            controlOverlay = Label(controlCard.transform, "Controls", ControlHint(true),
                 font, 26, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(980f, 120f), Snow);
             hud.SetActive(false);
         }
@@ -295,6 +294,19 @@ namespace ProjectRivet
         public void ShowControlOverlay(bool show)
         {
             if (controlCard != null) controlCard.SetActive(show);
+            if (hintStrip != null) hintStrip.text = ControlHint(false);
+            if (controlOverlay != null) controlOverlay.text = ControlHint(true);
+        }
+
+        public static string ControlHint(bool multiline)
+        {
+            if (Application.isMobilePlatform)
+                return multiline
+                    ? "Drag anywhere to aim & fling\nTap to flap"
+                    : "Drag anywhere to aim & fling  •  Tap to flap";
+            return multiline
+                ? "Click & drag anywhere to aim, release to fling\nPress SPACE to flap"
+                : "Click & drag anywhere to aim, release to fling  •  Press SPACE to flap";
         }
 
         public void RefreshMission(float distance, bool offscreen, Vector3 viewport, bool callout)
@@ -316,10 +328,10 @@ namespace ProjectRivet
 
         private void BuildMenu()
         {
-            menu = Panel(safe, "Level Select", new Color(0.043f, 0.055f, 0.078f, 0.94f));
+            menu = Panel(safe, "Level Select", new Color(0.78f, 0.91f, 0.98f, 0.88f));
             RectTransform card = StretchCard(menu.transform, "Menu Card");
             Label(card, "Title", "FLAP N CHARGE", font, 42, TextAnchor.MiddleCenter,
-                new Vector2(0f, 420f), new Vector2(900f, 56f), Color.white);
+                new Vector2(0f, 420f), new Vector2(900f, 56f), Snow);
             Label(card, "Sub", "Pick a stall. Stars save automatically.", font, 20, TextAnchor.MiddleCenter,
                 new Vector2(0f, 370f), new Vector2(900f, 32f), Silver);
             for (int i = 0; i < SaveData.LevelCount; i++)
@@ -359,7 +371,7 @@ namespace ProjectRivet
 
         private void BuildGarage()
         {
-            garage = Panel(safe, "Garage", new Color(0.043f, 0.055f, 0.078f, 0.96f));
+            garage = Panel(safe, "Garage", new Color(0.78f, 0.91f, 0.98f, 0.90f));
             RectTransform card = StretchCard(garage.transform, "Garage Card");
             Label(card, "Title", "EV SHOWROOM", font, 40, TextAnchor.MiddleCenter,
                 new Vector2(0f, 400f), new Vector2(800f, 50f), Snow);
@@ -422,10 +434,10 @@ namespace ProjectRivet
 
         private void BuildPause()
         {
-            pause = Panel(safe, "Pause", new Color(0.02f, 0.04f, 0.08f, 0.8f));
+            pause = Panel(safe, "Pause", new Color(0.78f, 0.91f, 0.98f, 0.82f));
             RectTransform card = StretchCard(pause.transform, "Card");
             Label(card, "Title", "PAUSED", font, 40, TextAnchor.MiddleCenter,
-                new Vector2(0f, 120f), new Vector2(400f, 50f), Color.white);
+                new Vector2(0f, 120f), new Vector2(400f, 50f), Snow);
             TextButton(card, font, "RESUME", new Vector2(0f, 30f), new Vector2(260f, 58f),
                 Crimson).onClick.AddListener(() => game.TogglePause());
             TextButton(card, font, "LEVEL SELECT", new Vector2(0f, -50f), new Vector2(260f, 58f),
@@ -437,18 +449,18 @@ namespace ProjectRivet
 
         private void BuildVictory()
         {
-            victory = Panel(safe, "Victory", new Color(0.02f, 0.08f, 0.08f, 0.88f));
+            victory = Panel(safe, "Victory", new Color(0.78f, 0.91f, 0.98f, 0.90f));
             RectTransform card = StretchCard(victory.transform, "Card");
             Label(card, "Title", "CHARGE COMPLETE!", font, 38, TextAnchor.MiddleCenter,
-                new Vector2(0f, 160f), new Vector2(580f, 50f), Color.white);
+                new Vector2(0f, 160f), new Vector2(580f, 50f), Snow);
             Label(card, "Stars", "★★★", font, 42, TextAnchor.MiddleCenter,
                 new Vector2(0f, 90f), new Vector2(400f, 50f), new Color(1f, 0.86f, 0.3f));
             Label(card, "Detail", "", font, 22, TextAnchor.MiddleCenter,
-                new Vector2(0f, 30f), new Vector2(560f, 40f), new Color(0.75f, 0.95f, 1f));
+                new Vector2(0f, 30f), new Vector2(560f, 40f), Silver);
             TextButton(card, font, "NEXT LEVEL", new Vector2(0f, -50f), new Vector2(280f, 58f),
                 Crimson).onClick.AddListener(() => game.NextLevel());
             TextButton(card, font, "RETRY", new Vector2(-150f, -140f), new Vector2(200f, 52f),
-                new Color(0.3f, 0.3f, 0.4f)).onClick.AddListener(() => game.RetryLevel());
+                Slate).onClick.AddListener(() => game.RetryLevel());
             TextButton(card, font, "GARAGE", new Vector2(150f, -140f), new Vector2(200f, 52f),
                 Slate).onClick.AddListener(ShowGarage);
             victory.SetActive(false);
@@ -456,27 +468,27 @@ namespace ProjectRivet
 
         private void BuildFail()
         {
-            fail = Panel(safe, "Fail", new Color(0.08f, 0.03f, 0.04f, 0.88f));
+            fail = Panel(safe, "Fail", new Color(0.98f, 0.90f, 0.88f, 0.90f));
             RectTransform card = StretchCard(fail.transform, "Card");
             Label(card, "Title", "TRY ANOTHER LINE", font, 36, TextAnchor.MiddleCenter,
-                new Vector2(0f, 140f), new Vector2(560f, 50f), Color.white);
+                new Vector2(0f, 140f), new Vector2(560f, 50f), Snow);
             Label(card, "Detail", "", font, 22, TextAnchor.MiddleCenter,
-                new Vector2(0f, 70f), new Vector2(540f, 40f), new Color(1f, 0.8f, 0.75f));
+                new Vector2(0f, 70f), new Vector2(540f, 40f), Silver);
             TextButton(card, font, "RETRY", new Vector2(0f, -10f), new Vector2(260f, 58f),
                 Crimson).onClick.AddListener(() => game.RetryLevel());
             TextButton(card, font, "STUCK?", new Vector2(0f, -90f), new Vector2(260f, 52f),
-                new Color(0.5f, 0.3f, 0.12f)).onClick.AddListener(() => { fail.SetActive(false); ShowStuck(true); });
+                Crimson).onClick.AddListener(() => { fail.SetActive(false); ShowStuck(true); });
             TextButton(card, font, "LEVEL SELECT", new Vector2(0f, -160f), new Vector2(260f, 52f),
-                new Color(0.2f, 0.3f, 0.45f)).onClick.AddListener(() => game.ReturnToMenu());
+                Slate).onClick.AddListener(() => game.ReturnToMenu());
             fail.SetActive(false);
         }
 
         private void BuildStuck()
         {
-            stuck = Panel(safe, "Stuck", new Color(0.04f, 0.04f, 0.08f, 0.9f));
+            stuck = Panel(safe, "Stuck", new Color(0.78f, 0.91f, 0.98f, 0.92f));
             RectTransform card = StretchCard(stuck.transform, "Card");
             Label(card, "Title", "NEED A BOOST?", font, 34, TextAnchor.MiddleCenter,
-                new Vector2(0f, 160f), new Vector2(560f, 46f), Color.white);
+                new Vector2(0f, 160f), new Vector2(560f, 46f), Snow);
             TextButton(card, font, "TEST REWARDED AD  •  SUPER-FLAP", new Vector2(0f, 70f), new Vector2(480f, 56f),
                 Crimson).onClick.AddListener(() => game.RequestReward(RewardedPlacement.ExtraWingCharge));
             TextButton(card, font, "TEST REWARDED AD  •  HINT", new Vector2(0f, 0f), new Vector2(480f, 56f),
@@ -590,7 +602,7 @@ namespace ProjectRivet
             bgRt.anchorMin = new Vector2(0f, 0.5f);
             bgRt.anchorMax = new Vector2(0f, 0.5f);
             bgRt.anchoredPosition = new Vector2(24f, 0f);
-            bgRt.sizeDelta = new Vector2(36f, 36f);
+            bgRt.sizeDelta = new Vector2(48f, 48f);
             Image bgImg = bg.AddComponent<Image>();
             bgImg.sprite = WhiteSprite();
             bgImg.color = Hairline;
@@ -608,7 +620,7 @@ namespace ProjectRivet
             toggle.graphic = ckImg;
             toggle.isOn = false;
             Label(go.transform, "Caption", text, font, 22, TextAnchor.MiddleLeft,
-                new Vector2(40f, 0f), new Vector2(640f, 44f), Color.white);
+                new Vector2(40f, 0f), new Vector2(640f, 44f), Snow);
             return toggle;
         }
 
@@ -624,7 +636,7 @@ namespace ProjectRivet
             rt.anchoredPosition = Vector2.zero;
             Image img = go.AddComponent<Image>();
             img.sprite = WhiteSprite();
-            img.color = new Color(0.043f, 0.055f, 0.078f, 0.92f);
+            img.color = new Color(1f, 1f, 1f, 0.90f);
             return rt;
         }
 

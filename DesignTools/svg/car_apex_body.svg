@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="800" viewBox="0 0 1600 800">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F2F4F6"/>
+      <stop offset="0.4" stop-color="#C9CED4"/>
+      <stop offset="0.78" stop-color="#9AA2AB"/>
+      <stop offset="1" stop-color="#737B84"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8BB8D0"/>
+      <stop offset="0.5" stop-color="#2C5168"/>
+      <stop offset="1" stop-color="#173040"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="800" cy="694" rx="640" ry="36" fill="#1B3A2A" opacity="0.18"/>
+  <path d="M100 486
+           C100 446 136 408 196 384
+           C270 354 350 344 420 322
+           C470 250 530 196 610 178
+           L980 172
+           C1040 176 1088 210 1124 258
+           L1288 268
+           C1388 276 1470 310 1516 360
+           C1544 392 1552 430 1548 468
+           L1548 556
+           L116 556
+           C98 534 96 510 100 486 Z"
+        fill="url(#body)" stroke="#2C333C" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M430 318 L470 214 L600 190 L960 186 L1048 250 L980 268 L620 274 L500 300 Z"
+        fill="url(#glass)" stroke="#2C333C" stroke-width="6"/>
+  <path d="M620 274 L628 328" stroke="#2C333C" stroke-width="7"/>
+  <path d="M800 268 L804 326" stroke="#2C333C" stroke-width="7"/>
+  <path d="M960 262 L952 324" stroke="#2C333C" stroke-width="7"/>
+  <path d="M500 250 L560 214" stroke="#E8F4FA" stroke-width="8" fill="none" opacity="0.5"/>
+  <path d="M1128 268 L1280 276 L1272 318 L1120 310 Z" fill="#B7BEC6" stroke="#2C333C" stroke-width="5"/>
+  <path d="M700 360 L700 528" stroke="#5A636C" stroke-width="5"/>
+  <path d="M940 352 L940 528" stroke="#5A636C" stroke-width="5"/>
+  <rect x="118" y="438" width="120" height="28" rx="10" fill="#F7FBFF" stroke="#2C333C" stroke-width="4"/>
+  <rect x="128" y="444" width="100" height="16" rx="8" fill="#FFFFFF"/>
+  <rect x="1408" y="430" width="118" height="30" rx="10" fill="#C81E2A" stroke="#2C333C" stroke-width="4"/>
+  <rect x="1418" y="438" width="98" height="14" rx="7" fill="#FF4A52"/>
+  <path d="M230 556 C230 472 312 430 396 430 C480 430 552 480 552 556" fill="#1A1F27"/>
+  <path d="M1060 556 C1060 472 1142 430 1226 430 C1310 430 1382 480 1382 556" fill="#1A1F27"/>
+  <path d="M1140 300 L1500 312" stroke="#FFFFFF" stroke-width="4" opacity="0.28"/>
+</svg>

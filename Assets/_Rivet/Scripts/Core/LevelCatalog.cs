@@ -37,7 +37,7 @@ namespace ProjectRivet
                 Index = i,
                 Title = Titles[i],
                 Hint = hint,
-                Backdrop = "backdrop_plaza",
+                Backdrop = "backdrop_day",
                 Spawn = spawn,
                 Goal = goal,
                 CamMin = camMin,

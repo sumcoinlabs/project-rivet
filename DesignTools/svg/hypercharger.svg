@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1280" viewBox="0 0 900 1280">
+  <rect x="70" y="1120" width="760" height="120" rx="24" fill="#D9DEE6" stroke="#8A93A0" stroke-width="6"/>
+  <rect x="150" y="70" width="600" height="1060" rx="48" fill="#FFFFFF" stroke="#C81E2A" stroke-width="28"/>
+  <rect x="150" y="70" width="600" height="210" rx="48" fill="#E31937"/>
+  <rect x="150" y="200" width="600" height="80" fill="#E31937"/>
+  <text x="450" y="155" text-anchor="middle" font-family="DejaVu Sans" font-size="52" font-weight="700" fill="#FFFFFF">HYPERCHARGER</text>
+  <text x="450" y="215" text-anchor="middle" font-family="DejaVu Sans" font-size="34" font-weight="700" fill="#FFE4E8">FAST CHARGE</text>
+  <rect x="230" y="310" width="440" height="28" rx="14" fill="#00D4FF"/>
+  <rect x="250" y="380" width="400" height="280" rx="22" fill="#123044"/>
+  <polygon points="470,420 390,530 448,530 418,630 530,500 468,500" fill="#00D4FF"/>
+  <circle cx="330" cy="720" r="22" fill="#00D4FF"/>
+  <circle cx="450" cy="720" r="22" fill="#FFFFFF" stroke="#C81E2A" stroke-width="4"/>
+  <circle cx="570" cy="720" r="22" fill="#E31937"/>
+  <rect x="280" y="800" width="340" height="220" rx="18" fill="#E8EDF3" stroke="#8A93A0" stroke-width="6"/>
+  <rect x="340" y="860" width="220" height="110" rx="14" fill="#1B2430"/>
+  <path d="M620 920 C760 920 820 1040 760 1120" stroke="#2A3340" stroke-width="22" fill="none"/>
+  <rect x="730" y="1080" width="110" height="70" rx="12" fill="#2A3340"/>
+</svg>

@@ -36,7 +36,7 @@ namespace ProjectRivet
             var runtime = new LevelRuntime();
             float midX = (level.CamMin.x + level.CamMax.x) * 0.5f;
             float span = Mathf.Max(22f, level.CamMax.x - level.CamMin.x + 8f);
-            Visual(runtime, "Backdrop", "backdrop_plaza", new Vector3(midX, 0.6f, 2.6f), span, 12.2f, -100);
+            Visual(runtime, "Backdrop", "backdrop_day", new Vector3(midX, 0.6f, 2.6f), span, 12.2f, -100);
             AddBounds(runtime, level);
 
             foreach (PieceDef piece in level.Pieces)
@@ -332,6 +332,7 @@ namespace ProjectRivet
             SpriteRenderer renderer = go.AddComponent<SpriteRenderer>();
             Sprite sprite = artwork(art);
             renderer.sprite = sprite;
+            renderer.color = Color.white;
             renderer.sortingOrder = order;
             if (sprite != null)
             {

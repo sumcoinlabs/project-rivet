@@ -87,7 +87,7 @@ namespace ProjectRivet
             if (sceneCamera.GetComponent<AudioListener>() == null)
                 sceneCamera.gameObject.AddComponent<AudioListener>();
             sceneCamera.clearFlags = CameraClearFlags.SolidColor;
-            sceneCamera.backgroundColor = new Color(0.043f, 0.055f, 0.078f);
+            sceneCamera.backgroundColor = new Color(0.55f, 0.82f, 0.96f);
             sceneCamera.orthographic = true;
             sceneCamera.transform.rotation = Quaternion.identity;
             FitCamera();
@@ -120,7 +120,7 @@ namespace ProjectRivet
             menuBackdrop = new GameObject("Menu backdrop");
             menuBackdrop.transform.position = new Vector3(0f, 0.2f, 2.4f);
             SpriteRenderer sr = menuBackdrop.AddComponent<SpriteRenderer>();
-            sr.sprite = Artwork("backdrop_plaza");
+            sr.sprite = Artwork("backdrop_day");
             sr.sortingOrder = -100;
             if (sr.sprite != null)
             {
@@ -278,11 +278,6 @@ namespace ProjectRivet
         public void AttemptFinish()
         {
             if (!IsActive || runtime == null || runtime.Car == null) return;
-            if (activeSwitches.Count < level.SwitchesRequired)
-            {
-                Notice("ACTIVATE ALL SWITCHES FIRST", 1.6f);
-                return;
-            }
             won = true;
             runtime.Car.Freeze();
             runtime.Dock?.PlayChargeFx();
@@ -292,7 +287,8 @@ namespace ProjectRivet
             float elapsed = Time.time - runStarted;
             int stars = 1;
             if (coins >= Mathf.CeilToInt(totalCoins * 0.66f) || SaveData.GetAttempts(levelIndex) <= 2) stars = 2;
-            if (coins >= totalCoins && elapsed < 55f) stars = 3;
+            if (coins >= totalCoins && elapsed < 70f) stars = 3;
+            if (activeSwitches.Count >= level.SwitchesRequired && stars < 3) stars = Mathf.Max(stars, 2);
             lastStars = stars;
             lastRunCoins = coins;
             SaveData.SetStars(levelIndex, stars);

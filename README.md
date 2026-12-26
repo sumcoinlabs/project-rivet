@@ -15,8 +15,8 @@ Unity **6.3 LTS** (`6000.3.7f1`) URP physics puzzler. Original IP — no Tesla l
 
 | Action | Desktop | Mobile |
 | --- | --- | --- |
-| Fling | Drag back and release | Drag back and release |
-| Flap | Space, tap, or click | Tap |
+| Fling | Click and drag anywhere, release to fling left or right | Drag anywhere to aim and fling |
+| Flap | Space | Tap |
 | Retry | R | HUD Retry |
 | Pause | Esc | HUD Pause |
 

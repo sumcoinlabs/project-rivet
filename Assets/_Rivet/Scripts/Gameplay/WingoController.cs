@@ -67,7 +67,7 @@ namespace ProjectRivet
             bool canLaunch = grounded && Time.time - lastLaunch > LaunchDelay;
             ReadPointer(out bool down, out bool up, out bool held, out Vector2 pointer, out int pointerId);
 
-            if (down && canLaunch && !PointerOverUi(pointerId) && pointer.y < Screen.height * 0.86f)
+            if (down && canLaunch && !PointerOverUi(pointerId))
             {
                 pointerStart = pointer;
                 pointerAiming = true;
@@ -75,37 +75,46 @@ namespace ProjectRivet
             if (pointerAiming && held)
             {
                 Vector2 drag = pointer - pointerStart;
-                if (drag.sqrMagnitude > 160f)
+                if (drag.sqrMagnitude > 120f)
                 {
-                    aimDegrees = Mathf.Clamp(Mathf.Atan2(Mathf.Abs(drag.y), Mathf.Max(1f, Mathf.Abs(drag.x)))
-                        * Mathf.Rad2Deg, 28f, 78f);
-                    if (Mathf.Abs(drag.x) > 22f) Face(drag.x > 0f ? -1 : 1);
+                    Vector2 fling = -drag;
+                    aimDegrees = Mathf.Clamp(Mathf.Atan2(Mathf.Abs(fling.y), Mathf.Max(1f, Mathf.Abs(fling.x)))
+                        * Mathf.Rad2Deg, 18f, 78f);
+                    if (Mathf.Abs(fling.x) > 12f) Face(fling.x > 0f ? 1 : -1);
                 }
             }
             if (up && pointerAiming)
             {
                 Vector2 delta = pointer - pointerStart;
                 pointerAiming = false;
-                if (canLaunch && delta.magnitude > 28f)
+                if (canLaunch && delta.magnitude > 24f)
                 {
                     Vector2 fling = -delta;
-                    if (fling.sqrMagnitude > 1f)
-                    {
-                        aimDegrees = Mathf.Clamp(Mathf.Atan2(Mathf.Abs(fling.y), Mathf.Max(1f, Mathf.Abs(fling.x)))
-                            * Mathf.Rad2Deg, 28f, 78f);
-                        if (Mathf.Abs(fling.x) > 18f) Face(fling.x > 0f ? 1 : -1);
-                    }
-                    float power = Mathf.Clamp(delta.magnitude / 170f, 0.6f, 1.3f);
+                    aimDegrees = Mathf.Clamp(Mathf.Atan2(Mathf.Max(8f, Mathf.Abs(fling.y)), Mathf.Max(1f, Mathf.Abs(fling.x)))
+                        * Mathf.Rad2Deg, 18f, 78f);
+                    if (Mathf.Abs(fling.x) > 10f) Face(fling.x > 0f ? 1 : -1);
+                    float power = Mathf.Clamp(delta.magnitude / 160f, 0.55f, 1.35f);
                     Launch(power);
                 }
-                else if (delta.magnitude <= 28f) TryFlap();
+                else if (!grounded) TryFlap();
             }
 
-            bool flapPressed = (kb != null && kb.spaceKey.wasPressedThisFrame) ||
-                               (up && !pointerAiming && !grounded) ||
-                               (down && !grounded && !PointerOverUi(pointerId));
-            if (kb != null && kb.spaceKey.wasPressedThisFrame) TryFlap();
-            else if (flapPressed) TryFlap();
+            if (kb != null && kb.spaceKey.wasPressedThisFrame)
+            {
+                if (grounded && canLaunch)
+                {
+                    Face(1);
+                    aimDegrees = 50f;
+                    Launch(1f);
+                }
+                else TryFlap();
+            }
+            else if (!grounded && !pointerAiming &&
+                     ((up && !PointerOverUi(pointerId)) ||
+                      (down && !PointerOverUi(pointerId) && Application.isMobilePlatform)))
+            {
+                TryFlap();
+            }
 
             bool flapping = Time.time - lastFlap < 0.2f;
             CarVisualBuilder.AnimateDoors(rig, flapping, Time.time);
@@ -116,8 +125,14 @@ namespace ProjectRivet
             if (rig != null && rig.BodyVisual != null)
                 rig.BodyVisual.localScale = new Vector3(GetBaseScaleX() * Facing, GetBaseScaleY() * squash, 1f);
 
-            Vector2 preview = pointerAiming ? LaunchVector(1f) : new Vector2(Facing * 4.2f, 5.4f);
-            director.Aim(transform.position + new Vector3(0f, 0.2f, 0f), preview, grounded && (canLaunch || pointerAiming));
+            float previewPower = 1f;
+            if (pointerAiming)
+            {
+                ReadPointer(out _, out _, out _, out Vector2 live, out _);
+                previewPower = Mathf.Clamp((live - pointerStart).magnitude / 160f, 0.55f, 1.35f);
+            }
+            Vector2 preview = LaunchVector(previewPower);
+            director.Aim(transform.position + new Vector3(0f, 0.2f, 0f), preview, grounded && canLaunch);
 
             if (!moved && Body != null && Body.linearVelocity.sqrMagnitude > 0.35f)
             {

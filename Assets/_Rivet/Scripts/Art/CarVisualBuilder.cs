@@ -1,4 +1,4 @@
-// Builds original layered EV visuals: body sprite, alloy wheels, LED glow, articulated falcon doors.
+// Builds original layered EV visuals with native aspect ratio and untinted sprites.
 using UnityEngine;
 
 namespace ProjectRivet
@@ -21,22 +21,20 @@ namespace ProjectRivet
         {
             var rig = new CarRig { Root = parent };
 
-            GameObject body = SpriteChild(parent, "EV body", artwork(stats.BodySprite),
-                new Vector3(0f, 0.06f, 0f), 1.72f, 0.86f, 20);
+            GameObject body = SpriteNative(parent, "EV body", artwork(stats.BodySprite),
+                new Vector3(0f, 0.08f, 0f), 1.78f, 20);
             rig.BodyVisual = body.transform;
 
-            rig.WheelRear = Wheel(parent, artwork("car_wheel"), new Vector3(-0.44f, -0.22f, -0.01f), 22);
-            rig.WheelFront = Wheel(parent, artwork("car_wheel"), new Vector3(0.46f, -0.22f, -0.01f), 22);
+            rig.WheelRear = Wheel(parent, artwork("car_wheel"), new Vector3(-0.43f, -0.26f, -0.01f), 22);
+            rig.WheelFront = Wheel(parent, artwork("car_wheel"), new Vector3(0.45f, -0.26f, -0.01f), 22);
 
-            rig.DoorLeft = Door(parent, artwork(stats.DoorSprite), new Vector3(-0.18f, 0.28f, -0.02f), 24, false);
-            rig.DoorRight = Door(parent, artwork(stats.DoorSprite), new Vector3(0.16f, 0.30f, -0.03f), 23, true);
+            rig.DoorLeft = Door(parent, artwork(stats.DoorSprite), new Vector3(-0.16f, 0.30f, -0.02f), 24, false);
+            rig.DoorRight = Door(parent, artwork(stats.DoorSprite), new Vector3(0.14f, 0.32f, -0.03f), 23, true);
 
-            rig.Headlight = LightBlob(parent, "LED headlight", new Vector3(0.68f, -0.02f, -0.04f),
-                new Color(0.55f, 0.95f, 1f, 0.95f), 26);
-            rig.Taillight = LightBlob(parent, "LED taillight", new Vector3(-0.70f, -0.02f, -0.04f),
-                new Color(1f, 0.18f, 0.16f, 0.9f), 26);
-
-            TryAttachMetallicAccent(parent, stats);
+            rig.Headlight = LightBlob(parent, "LED headlight", new Vector3(0.78f, 0.02f, -0.04f),
+                new Color(1f, 1f, 1f, 0.95f), 26);
+            rig.Taillight = LightBlob(parent, "LED taillight", new Vector3(-0.80f, 0.02f, -0.04f),
+                new Color(1f, 0.22f, 0.2f, 0.9f), 26);
             return rig;
         }
 
@@ -72,7 +70,7 @@ namespace ProjectRivet
             if (rig.Taillight != null)
             {
                 Color c = rig.Taillight.color;
-                c.a = charging ? pulse : 0.75f;
+                c.a = charging ? pulse : 0.8f;
                 rig.Taillight.color = c;
             }
         }
@@ -82,16 +80,15 @@ namespace ProjectRivet
             GameObject pivot = new GameObject(right ? "Falcon door R hinge" : "Falcon door L hinge");
             pivot.transform.SetParent(parent, false);
             pivot.transform.localPosition = hinge;
-            GameObject panel = SpriteChild(pivot.transform, "Falcon door panel", sprite,
-                new Vector3(right ? 0.20f : 0.18f, 0.04f, 0f), 0.58f, 0.30f, order);
+            GameObject panel = SpriteNative(pivot.transform, "Falcon door panel", sprite,
+                new Vector3(right ? 0.22f : 0.20f, 0.02f, 0f), 0.62f, order);
             panel.transform.localRotation = Quaternion.Euler(0f, right ? 180f : 0f, 0f);
             return pivot.transform;
         }
 
         private static Transform Wheel(Transform parent, Sprite sprite, Vector3 local, int order)
         {
-            GameObject go = SpriteChild(parent, "Alloy wheel", sprite, local, 0.34f, 0.34f, order);
-            return go.transform;
+            return SpriteNative(parent, "Alloy wheel", sprite, local, 0.38f, order).transform;
         }
 
         private static SpriteRenderer LightBlob(Transform parent, string name, Vector3 local, Color color, int order)
@@ -99,7 +96,7 @@ namespace ProjectRivet
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = local;
-            go.transform.localScale = new Vector3(0.18f, 0.10f, 1f);
+            go.transform.localScale = new Vector3(0.16f, 0.08f, 1f);
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = WhiteSprite();
             sr.color = color;
@@ -107,20 +104,21 @@ namespace ProjectRivet
             return sr;
         }
 
-        private static GameObject SpriteChild(Transform parent, string name, Sprite sprite, Vector3 local,
-            float width, float height, int order)
+        private static GameObject SpriteNative(Transform parent, string name, Sprite sprite, Vector3 local,
+            float targetWidth, int order)
         {
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = local;
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
+            sr.color = Color.white;
             sr.sortingOrder = order;
             if (sprite != null)
             {
-                Vector2 size = sprite.bounds.size;
-                go.transform.localScale = new Vector3(width / Mathf.Max(0.001f, size.x),
-                    height / Mathf.Max(0.001f, size.y), 1f);
+                float nativeW = Mathf.Max(0.001f, sprite.bounds.size.x);
+                float scale = targetWidth / nativeW;
+                go.transform.localScale = new Vector3(scale, scale, 1f);
             }
             return go;
         }
@@ -136,25 +134,6 @@ namespace ProjectRivet
             tex.Apply();
             whiteSprite = Sprite.Create(tex, new Rect(0, 0, 8, 8), new Vector2(0.5f, 0.5f), 8f);
             return whiteSprite;
-        }
-
-        private static void TryAttachMetallicAccent(Transform parent, CarStats stats)
-        {
-            Shader lit = Shader.Find("Universal Render Pipeline/Lit");
-            if (lit == null) lit = Shader.Find("Universal Render Pipeline/Simple Lit");
-            if (lit == null) return;
-            GameObject accent = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            accent.name = "Metallic belt accent";
-            Object.Destroy(accent.GetComponent<Collider>());
-            accent.transform.SetParent(parent, false);
-            accent.transform.localPosition = new Vector3(0f, -0.08f, 0.12f);
-            accent.transform.localScale = new Vector3(1.15f, 0.04f, 0.08f);
-            MeshRenderer renderer = accent.GetComponent<MeshRenderer>();
-            Material mat = new Material(lit);
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", stats.Tint);
-            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0.82f);
-            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.78f);
-            renderer.sharedMaterial = mat;
         }
     }
 }

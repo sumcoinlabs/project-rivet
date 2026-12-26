@@ -52,7 +52,7 @@ namespace ProjectRivet
         public int Index;
         public string Title;
         public string Hint;
-        public string Backdrop = "backdrop_plaza";
+        public string Backdrop = "backdrop_day";
         public Vector2 Spawn;
         public Vector2 Goal;
         public Vector2 CamMin = new Vector2(-10f, -3.6f);
