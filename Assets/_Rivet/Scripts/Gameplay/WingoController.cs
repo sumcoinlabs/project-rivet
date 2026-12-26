@@ -63,14 +63,6 @@ namespace ProjectRivet
         {
             if (frozen || director == null || !director.IsActive) return;
             Keyboard kb = Keyboard.current;
-            float aimInput = 0f;
-            if (kb != null)
-            {
-                if (kb.upArrowKey.isPressed) aimInput += 1f;
-                if (kb.downArrowKey.isPressed) aimInput -= 1f;
-            }
-            aimDegrees = Mathf.Clamp(aimDegrees + aimInput * 57f * Time.deltaTime, 28f, 78f);
-
             bool grounded = IsGrounded();
             bool canLaunch = grounded && Time.time - lastLaunch > LaunchDelay;
             ReadPointer(out bool down, out bool up, out bool held, out Vector2 pointer, out int pointerId);
@@ -151,27 +143,10 @@ namespace ProjectRivet
         private void FixedUpdate()
         {
             if (frozen || director == null || !director.IsActive || Body == null) return;
-            Keyboard kb = Keyboard.current;
-            int direction = 0;
-            if (kb != null)
-            {
-                if (kb.leftArrowKey.isPressed || kb.aKey.isPressed) direction--;
-                if (kb.rightArrowKey.isPressed || kb.dKey.isPressed) direction++;
-            }
             bool grounded = IsGrounded();
             Vector3 velocity = Body.linearVelocity;
-            if (grounded)
-            {
-                if (direction != 0) Face(direction);
-                float target = direction * stats.GroundSpeed;
-                velocity.x = Mathf.MoveTowards(velocity.x, target, 14f * Time.fixedDeltaTime);
-                RefillFull();
-            }
-            else
-            {
-                velocity.x = Mathf.Clamp(velocity.x + direction * 3.2f * Time.fixedDeltaTime, -6.2f, 6.2f);
-                energy = Mathf.Min(stats.BatteryMax, energy + Time.fixedDeltaTime * 0.08f * stats.BatteryMax);
-            }
+            if (grounded) RefillFull();
+            else energy = Mathf.Min(stats.BatteryMax, energy + Time.fixedDeltaTime * 0.08f * stats.BatteryMax);
 
             // Keep the EV upright and controllable.
             float tilt = Mathf.DeltaAngle(0f, transform.eulerAngles.z);

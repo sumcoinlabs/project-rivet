@@ -278,11 +278,11 @@ namespace ProjectRivet
             CornerButton(hud.transform, font, "STUCK?", new Vector2(0f, 0f), new Vector2(120f, 70f),
                 new Vector2(180f, 52f), Crimson).onClick.AddListener(() => ShowStuck(true));
             hintStrip = Label(hud.transform, "Hint",
-                "SPACE / TAP to Flap  •  DRAG & RELEASE to Fling  •  A/D to Steer  •  Land in the Red Hypercharger!",
+                "SPACE / TAP to Flap  •  DRAG & RELEASE to Fling  •  Land in the Red Hypercharger!",
                 font, 18, TextAnchor.MiddleCenter, new Vector2(0f, -430f), new Vector2(1100f, 30f), Silver);
             controlCard = Panel(hud.transform, "Control Overlay", new Color(0.043f, 0.055f, 0.078f, 0.82f));
             controlOverlay = Label(controlCard.transform, "Controls",
-                "SPACE / TAP to Flap  •  DRAG & RELEASE to Fling\nA/D to Steer  •  Land in the Red Hypercharger!",
+                "SPACE / TAP to Flap  •  DRAG & RELEASE to Fling\nLand in the Red Hypercharger!",
                 font, 26, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(980f, 120f), Snow);
             hud.SetActive(false);
         }
