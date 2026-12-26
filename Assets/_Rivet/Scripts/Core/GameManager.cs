@@ -60,7 +60,7 @@ namespace ProjectRivet
             ui = gameObject.AddComponent<RivetUI>();
             ui.Boot(this);
             ads = new SimulatedAdService(ui.Ads);
-            ads.ConfigurePrivacy(SaveData.Under13, SaveData.AdsRemoved);
+            ads.ConfigurePrivacy(SaveData.NonPersonalizedAds, SaveData.AdsRemoved);
             builder = new LevelBuilder(this, Artwork, runtimeMaterials);
             SpawnMenuBackdrop();
             if (!SaveData.TermsAccepted) ui.ShowGate(true);
@@ -69,7 +69,7 @@ namespace ProjectRivet
 
         public void OnPrivacyReady()
         {
-            ads.ConfigurePrivacy(SaveData.Under13, SaveData.AdsRemoved);
+            ads.ConfigurePrivacy(SaveData.NonPersonalizedAds, SaveData.AdsRemoved);
         }
 
         private void ConfigureCamera()

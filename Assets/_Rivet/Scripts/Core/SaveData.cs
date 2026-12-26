@@ -11,7 +11,8 @@ namespace ProjectRivet
         public const int ApexCost = 80;
 
         private const string TermsKey = "RivetTermsAccepted";
-        private const string AgeKey = "RivetUnder13";
+        private const string AgeKey = "RivetAge16OrOlder";
+        private const string LegacyUnder13Key = "RivetUnder13";
         private const string MuteKey = "RivetMuted";
         private const string AdsKey = "RivetAdsRemoved";
         private const string CoinsKey = "RivetWallet";
@@ -23,7 +24,8 @@ namespace ProjectRivet
         private const string BestCoinsPrefix = "RivetBestCoins";
 
         public static bool TermsAccepted { get; private set; }
-        public static bool Under13 { get; private set; }
+        public static bool Age16OrOlder { get; private set; } = true;
+        public static bool NonPersonalizedAds => !Age16OrOlder;
         public static bool Muted { get; private set; }
         public static bool AdsRemoved { get; private set; }
         public static int Coins { get; private set; }
@@ -33,7 +35,12 @@ namespace ProjectRivet
         public static void Load()
         {
             TermsAccepted = PlayerPrefs.GetInt(TermsKey, 0) == 1;
-            Under13 = PlayerPrefs.GetInt(AgeKey, 0) == 1;
+            if (PlayerPrefs.HasKey(AgeKey))
+                Age16OrOlder = PlayerPrefs.GetInt(AgeKey, 1) == 1;
+            else if (PlayerPrefs.HasKey(LegacyUnder13Key))
+                Age16OrOlder = PlayerPrefs.GetInt(LegacyUnder13Key, 0) != 1;
+            else
+                Age16OrOlder = true;
             Muted = PlayerPrefs.GetInt(MuteKey, 0) == 1;
             AdsRemoved = PlayerPrefs.GetInt(AdsKey, 0) == 1;
             Coins = Mathf.Max(0, PlayerPrefs.GetInt(CoinsKey, 0));
@@ -42,12 +49,12 @@ namespace ProjectRivet
             if (!IsCarUnlocked(SelectedCar)) SelectedCar = 0;
         }
 
-        public static void AcceptTerms(bool under13)
+        public static void AcceptTerms(bool age16OrOlder)
         {
             TermsAccepted = true;
-            Under13 = under13;
+            Age16OrOlder = age16OrOlder;
             PlayerPrefs.SetInt(TermsKey, 1);
-            PlayerPrefs.SetInt(AgeKey, under13 ? 1 : 0);
+            PlayerPrefs.SetInt(AgeKey, age16OrOlder ? 1 : 0);
             Flush();
         }
 

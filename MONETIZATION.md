@@ -18,7 +18,7 @@ GameManager
 
 ```csharp
 ads = new SimulatedAdService(ui.Ads);
-ads.ConfigurePrivacy(SaveData.Under13, SaveData.AdsRemoved);
+ads.ConfigurePrivacy(SaveData.NonPersonalizedAds, SaveData.AdsRemoved);
 ```
 
 ## Placements
@@ -37,27 +37,28 @@ Garage also has a **TEST REMOVE ADS** toggle stored in `PlayerPrefs` (`RivetAdsR
 
 First launch requires:
 
-1. **I agree to the Terms of Service & Privacy Policy**
-2. **13 or older** or **Under 13**
+1. **I agree to the Terms of Service & Privacy Policy** (required to Continue)
+2. **I am 16 or older** (pre-checked; the player may uncheck it)
 
-Stored as `RivetTermsAccepted` and `RivetUnder13`.
+Stored as `RivetTermsAccepted` and `RivetAge16OrOlder`.
 
-`IAdService.ConfigurePrivacy(childDirected, adsRemoved)` sets:
+If the age box stays checked, ads run in standard mode. If it is unchecked, the choice is recorded and ads run non-personalized. There is no separate under-13 or parental-consent path.
 
-- `ChildDirected`
-- `NonPersonalized` (`true` when Under 13)
+`IAdService.ConfigurePrivacy(nonPersonalized, adsRemoved)` sets:
 
-A production adapter must forward those flags to the network:
+- `NonPersonalized` (`true` when **I am 16 or older** is unchecked)
 
-- AdMob: `RequestConfiguration` tag for child-directed treatment (`TagForChildDirectedTreatment`) and under-age-of-consent; `npa=1` extras when non-personalized.
-- AppLovin MAX: `MaxSdk.SetIsAgeRestrictedUser` / privacy flags as required by current MAX docs; do not request personalized ads for Under 13.
+A production adapter must forward that flag to the network:
+
+- AdMob: `npa=1` extras when non-personalized.
+- AppLovin MAX: privacy / non-personalized flags as required by current MAX docs.
 
 ## How to swap in AdMob
 
 1. Import the official Google Mobile Ads Unity plugin (check license).
 2. Add a new class, e.g. `AdMobAdService : IAdService`.
 3. In `Initialize`:
-   - apply child-directed / under-age / NPA from `ConfigurePrivacy`
+   - apply the non-personalized flag from `ConfigurePrivacy`
    - load interstitial + rewarded units (use Google **test** unit IDs until release)
 4. `ShowInterstitial` → `InterstitialAd.Show()`, invoke `onClosed` on dismiss/fail.
 5. `ShowRewarded` → grant only if the user earned the reward callback; otherwise `onComplete(false)`.

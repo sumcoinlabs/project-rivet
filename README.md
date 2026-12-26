@@ -9,7 +9,7 @@ Unity **6.3 LTS** (`6000.3.7f1`) URP physics puzzler. Original IP — no Tesla l
 1. Open this folder in Unity Hub with **6000.3.7f1**.
 2. Open `Assets/_Rivet/Scenes/FirstFlight.unity`.
 3. Press **Play**. The scene still hosts `ProjectRivet.FirstFlightGame`, which boots the modular game.
-4. First launch shows the Terms checkbox and 13+ / Under 13 age gate.
+4. First launch shows the Terms checkbox and a pre-checked **I am 16 or older** box. Continue needs only the Terms agreement.
 
 ### Controls
 

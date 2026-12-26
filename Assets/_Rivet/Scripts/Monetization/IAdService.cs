@@ -14,9 +14,8 @@ namespace ProjectRivet
     public interface IAdService
     {
         bool AdsRemoved { get; }
-        bool ChildDirected { get; }
         bool NonPersonalized { get; }
-        void ConfigurePrivacy(bool childDirected, bool adsRemoved);
+        void ConfigurePrivacy(bool nonPersonalized, bool adsRemoved);
         void SetAdsRemoved(bool removed);
         void ShowInterstitial(Action onClosed);
         void ShowRewarded(RewardedPlacement placement, Action<bool> onComplete);

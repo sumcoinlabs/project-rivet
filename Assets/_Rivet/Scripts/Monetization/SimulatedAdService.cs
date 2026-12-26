@@ -8,8 +8,7 @@ namespace ProjectRivet
     {
         private readonly AdOverlayUI overlay;
         public bool AdsRemoved { get; private set; }
-        public bool ChildDirected { get; private set; }
-        public bool NonPersonalized => ChildDirected;
+        public bool NonPersonalized { get; private set; }
         public bool IsShowing { get; private set; }
 
         public SimulatedAdService(AdOverlayUI overlayUi)
@@ -17,12 +16,11 @@ namespace ProjectRivet
             overlay = overlayUi;
         }
 
-        public void ConfigurePrivacy(bool childDirected, bool adsRemoved)
+        public void ConfigurePrivacy(bool nonPersonalized, bool adsRemoved)
         {
-            ChildDirected = childDirected;
+            NonPersonalized = nonPersonalized;
             AdsRemoved = adsRemoved;
-            Debug.Log("Rivet ads privacy: childDirected=" + childDirected + " npa=" + NonPersonalized +
-                      " adsRemoved=" + adsRemoved);
+            Debug.Log("Rivet ads privacy: npa=" + NonPersonalized + " adsRemoved=" + adsRemoved);
         }
 
         public void SetAdsRemoved(bool removed)
@@ -49,7 +47,7 @@ namespace ProjectRivet
         public void ShowRewarded(RewardedPlacement placement, Action<bool> onComplete)
         {
             IsShowing = true;
-            overlay.ShowRewarded(placement, ChildDirected, success =>
+            overlay.ShowRewarded(placement, NonPersonalized, success =>
             {
                 IsShowing = false;
                 onComplete?.Invoke(success);

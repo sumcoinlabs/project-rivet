@@ -52,7 +52,7 @@ namespace ProjectRivet
             root.SetActive(true);
         }
 
-        public void ShowRewarded(RewardedPlacement placement, bool childDirected, Action<bool> onComplete)
+        public void ShowRewarded(RewardedPlacement placement, bool nonPersonalized, Action<bool> onComplete)
         {
             rewardedDone = onComplete;
             interstitialDone = null;
@@ -60,7 +60,7 @@ namespace ProjectRivet
             watching = true;
             remain = 3.2f;
             title.text = "TEST REWARDED AD";
-            string npa = childDirected ? " Non-personalized / child-directed mode." : "";
+            string npa = nonPersonalized ? " Non-personalized ads." : "";
             body.text = "Watch this TEST rewarded ad for: " + PlacementLabel(placement) + "." + npa;
             closeBtn.interactable = false;
             closeBtn.GetComponentInChildren<Text>().text = "WATCHING…";
