@@ -238,6 +238,14 @@ namespace ProjectRivet
         public void FlashBatteryEmpty() => ui?.FlashBatteryEmpty();
         public void SetTouchSteer(int dir) => TouchSteer = dir;
         public void RequestBoost() => boostRequested = true;
+        private bool flapRequested;
+        public void RequestFlap() => flapRequested = true;
+        public bool ConsumeFlapRequest()
+        {
+            bool v = flapRequested;
+            flapRequested = false;
+            return v;
+        }
         public bool ConsumeBoostRequest()
         {
             bool v = boostRequested;

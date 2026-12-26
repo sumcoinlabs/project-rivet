@@ -12,6 +12,7 @@ namespace ProjectRivet
         private readonly List<Material> mats = new List<Material>();
         private Vector3 origin;
         private float coverW, coverH;
+        private Color skyHaze = Color.white;
 
         private struct Theme
         {
@@ -55,6 +56,40 @@ namespace ProjectRivet
             return m;
         }
 
+
+        private static Texture2D SkyGradient(Theme th)
+        {
+            const int h = 1024;
+            var tex = new Texture2D(4, h, TextureFormat.RGBA32, false)
+            {
+                name = "Sky gradient",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            Color mid = Color.Lerp(th.SkyTop, th.SkyBottom, 0.5f);
+            // Gentle horizon glow: slightly warmer/lighter near the horizon.
+            Color horizon = Color.Lerp(th.SkyBottom, Color.white, th.Night ? 0.04f : 0.12f);
+            for (int y = 0; y < h; y++)
+            {
+                float u = y / (float)(h - 1); // 0 bottom, 1 top
+                Color c;
+                if (u > 0.5f)
+                {
+                    float k = Mathf.SmoothStep(0f, 1f, (u - 0.5f) / 0.5f);
+                    c = Color.Lerp(mid, th.SkyTop, k);
+                }
+                else
+                {
+                    float k = Mathf.SmoothStep(0f, 1f, u / 0.5f);
+                    c = Color.Lerp(horizon, mid, k);
+                }
+                c.a = 1f;
+                for (int x = 0; x < 4; x++) tex.SetPixel(x, y, c);
+            }
+            tex.Apply(false);
+            return tex;
+        }
+
         private static Texture2D White()
         {
             var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
@@ -81,6 +116,7 @@ namespace ProjectRivet
         {
             cam = camera;
             Theme th = ThemeFor(index);
+            skyHaze = th.SkyBottom;
             origin = cam != null ? cam.transform.position : Vector3.zero;
             coverW = 80f; coverH = 40f;
 
@@ -89,7 +125,12 @@ namespace ProjectRivet
                 var v = new List<Vector3> { new Vector3(-coverW, coverH, 8f), new Vector3(coverW, coverH, 8f), new Vector3(-coverW, -coverH, 8f), new Vector3(coverW, -coverH, 8f) };
                 var c = new List<Color> { th.SkyTop, th.SkyTop, th.SkyBottom, th.SkyBottom };
                 var t = new List<int> { 0, 1, 2, 1, 3, 2 };
-                AddMesh("Sky", v, c, t, -120, -1f, transform);
+                MeshRenderer skyMr = AddMesh("Sky", v, c, t, -120, -1f, transform);
+                // Smooth high-resolution multi-stop gradient texture removes banding / hard seams.
+                skyMr.sharedMaterial.mainTexture = SkyGradient(th);
+                Mesh skyMesh = skyMr.GetComponent<MeshFilter>().sharedMesh;
+                skyMesh.SetUVs(0, new List<Vector2> { new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f) });
+                skyMesh.SetColors(new List<Color> { Color.white, Color.white, Color.white, Color.white });
             }
             var rng = new System.Random(1000 + index * 77);
 
@@ -164,7 +205,9 @@ namespace ProjectRivet
                 v.Add(new Vector3(x + step, baseY + h1, 7f));
                 v.Add(new Vector3(x, -coverH, 7f));
                 v.Add(new Vector3(x + step, -coverH, 7f));
-                for (int k = 0; k < 4; k++) c.Add(color);
+                Color haze = Color.Lerp(color, skyHaze, factor < 0.2f ? 0.28f : 0.08f); haze.a = 1f;
+                Color deep = color * 0.82f; deep.a = 1f;
+                c.Add(haze); c.Add(haze); c.Add(deep); c.Add(deep);
                 t.Add(b); t.Add(b + 1); t.Add(b + 2);
                 t.Add(b + 1); t.Add(b + 3); t.Add(b + 2);
             }

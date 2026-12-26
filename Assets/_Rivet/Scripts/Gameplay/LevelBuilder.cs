@@ -125,21 +125,44 @@ namespace ProjectRivet
             GameObject road = new GameObject("Drivable road");
             road.layer = GameManager.SolidLayer;
 
-            // 1) Grounded embankment / cliff skirt with a vertical gradient and subtle strata.
+            // 1) Grounded embankment / cliff skirt: shaded layered terrain with a contact shadow
+            //    right under the curb, banded earth/rock strata, fading darker toward the bottom.
             {
                 var v = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
+                // (depth below embankment top, brightness, mix toward dark)
+                float[] depths = { 0f, 0.18f, 0.55f, 1.3f, 2.6f, 4.5f, 9f };
+                float[] bright = { 0.52f, 0.78f, 1.02f, 0.92f, 0.84f, 0.74f, 0.62f };
+                float[] darkMix = { 0.55f, 0.18f, 0.0f, 0.12f, 0.30f, 0.55f, 0.85f };
+                int rows = depths.Length;
                 for (int i = 0; i < n; i++)
                 {
                     float top = pts[i].y - asphalt - curb + 0.02f;
-                    v.Add(new Vector3(pts[i].x, top, 0.05f));
-                    v.Add(new Vector3(pts[i].x, bottom, 0.05f));
-                    float strata = 0.94f + 0.06f * Mathf.Sin(pts[i].x * 1.7f);
-                    Color topC = earth * strata; topC.a = 1f;
-                    Color botC = earthDark; botC.a = 1f;
-                    c.Add(topC);
-                    c.Add(botC);
+                    for (int r = 0; r < rows; r++)
+                    {
+                        float y = Mathf.Max(bottom, top - depths[r]);
+                        if (r == rows - 1) y = bottom;
+                        v.Add(new Vector3(pts[i].x, y, 0.05f));
+                        float strata = 0.95f + 0.05f * Mathf.Sin(pts[i].x * 1.7f + r * 0.9f)
+                                     + 0.035f * Mathf.Sin(pts[i].x * 5.3f - r * 1.7f);
+                        // Slight horizontal banding that follows the terrain surface.
+                        float band = (r >= 2 && r <= 4) ? 0.96f + 0.04f * Mathf.Sin(depths[r] * 6f) : 1f;
+                        Color col = Color.Lerp(earth, earthDark, darkMix[r]) * (bright[r] * strata * band);
+                        col.a = 1f;
+                        c.Add(col);
+                    }
                 }
-                Strip(t, n);
+                for (int i = 0; i < n - 1; i++)
+                {
+                    for (int r = 0; r < rows - 1; r++)
+                    {
+                        int a0 = i * rows + r, b0 = a0 + 1;
+                        int a1 = (i + 1) * rows + r, b1 = a1 + 1;
+                        t.Add(a0); t.Add(a1); t.Add(b0);
+                        t.Add(a1); t.Add(b1); t.Add(b0);
+                        t.Add(a0); t.Add(b0); t.Add(a1);
+                        t.Add(a1); t.Add(b0); t.Add(b1);
+                    }
+                }
                 MakeMesh(road, "Road embankment", v, null, c, t, -1);
             }
             // 2) Shoulder curb.
@@ -151,7 +174,8 @@ namespace ProjectRivet
                     v.Add(new Vector3(pts[i].x, pts[i].y - asphalt - curb, 0.02f));
                     Color c0 = curbColor; c0.a = 1f;
                     Color c1 = curbColor * 0.8f; c1.a = 1f;
-                    c.Add(c0); c.Add(c1);
+                    Color trim = Color.Lerp(curbColor, new Color(0.86f, 0.88f, 0.90f), 0.55f); trim.a = 1f;
+                    c.Add(trim); c.Add(c1);
                 }
                 Strip(t, n);
                 MakeMesh(road, "Road shoulder", v, null, c, t, 1);
@@ -295,21 +319,34 @@ namespace ProjectRivet
         private static Texture2D AsphaltTexture()
         {
             if (asphaltTex != null) return asphaltTex;
-            const int w = 256, h = 64;
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, true) { name = "Road asphalt", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear };
-            Color slate = new Color(0.13f, 0.14f, 0.16f);
-            Color edge = new Color(0.78f, 0.80f, 0.82f);
-            Color dash = new Color(0.93f, 0.80f, 0.36f);
+            const int w = 512, h = 128;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, true)
+            {
+                name = "Road asphalt",
+                wrapMode = TextureWrapMode.Repeat,
+                filterMode = FilterMode.Trilinear,
+                anisoLevel = 8
+            };
+            Color slate = new Color(0.125f, 0.132f, 0.15f);
+            Color trim = new Color(0.80f, 0.82f, 0.85f);
+            Color dash = new Color(0.90f, 0.80f, 0.42f);
             for (int y = 0; y < h; y++)
             {
                 float vv = y / (float)(h - 1);
                 for (int x = 0; x < w; x++)
                 {
-                    float grain = (((x * 73856093) ^ (y * 19349663)) & 255) / 255f;
-                    Color col = slate * (0.94f + 0.10f * grain);
+                    int hash = (x * 73856093) ^ (y * 19349663);
+                    hash = (hash ^ (hash >> 13)) * 1274126177;
+                    float fine = ((hash >> 7) & 255) / 255f;
+                    float coarse = Mathf.PerlinNoise(x * 0.035f, y * 0.09f);
+                    Color col = slate * (0.90f + 0.13f * fine + 0.08f * coarse);
                     col.a = 1f;
-                    if ((vv > 0.86f && vv < 0.92f) || (vv > 0.05f && vv < 0.09f)) col = Color.Lerp(col, edge, 0.85f);
-                    if (vv > 0.45f && vv < 0.55f && x < w * 0.55f) col = Color.Lerp(col, dash, 0.9f);
+                    // Crisp light-gray shoulder trim along the top edge of the slab.
+                    if (vv > 0.885f && vv < 0.955f) col = Color.Lerp(col, trim, 0.92f);
+                    // Subtle lower edge line.
+                    if (vv > 0.04f && vv < 0.075f) col = Color.Lerp(col, trim, 0.45f);
+                    // Clean center dashes, ~55% duty cycle, narrow.
+                    if (vv > 0.465f && vv < 0.535f && x < w * 0.55f) col = Color.Lerp(col, dash, 0.92f);
                     tex.SetPixel(x, y, col);
                 }
             }

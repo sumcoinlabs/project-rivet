@@ -38,8 +38,26 @@ namespace ProjectRivet.Editor
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.spritePixelsPerUnit = 100f;
             importer.filterMode = vehicle ? FilterMode.Trilinear : FilterMode.Bilinear;
-            importer.anisoLevel = vehicle ? 4 : 1;
+            importer.anisoLevel = vehicle ? 8 : 1;
             importer.maxTextureSize = 2048;
+            if (vehicle)
+            {
+                // Razor-sharp cars on desktop, mobile, and WebGL: no compression, slight negative mip bias.
+                importer.mipMapBias = -0.5f;
+                foreach (string platform in new[] { "Standalone", "WebGL", "Android", "iPhone" })
+                {
+                    TextureImporterPlatformSettings ps = importer.GetPlatformTextureSettings(platform);
+                    ps.overridden = platform != "Standalone" ? true : ps.overridden;
+                    ps.maxTextureSize = 2048;
+                    ps.textureCompression = TextureImporterCompression.Uncompressed;
+                    ps.format = TextureImporterFormat.RGBA32;
+                    importer.SetPlatformTextureSettings(ps);
+                }
+                TextureImporterPlatformSettings def = importer.GetDefaultPlatformTextureSettings();
+                def.maxTextureSize = 2048;
+                def.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.SetPlatformTextureSettings(def);
+            }
             importer.npotScale = TextureImporterNPOTScale.None;
         }
 
