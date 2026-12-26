@@ -178,6 +178,7 @@ namespace ProjectRivet
             runStarted = Time.time;
             FitCamera();
             ui.ShowHud();
+            if (levelIndex == 0) ui.ShowLevel1Tutorial();
             ui.ShowMissionCallout(true);
             ui.ShowControlOverlay(true);
             missionUntil = Time.unscaledTime + 1.15f;

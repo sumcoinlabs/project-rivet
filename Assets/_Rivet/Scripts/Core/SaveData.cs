@@ -101,6 +101,7 @@ namespace ProjectRivet
         public static bool IsCarUnlocked(int carId)
         {
             if (carId <= 0) return true;
+            if (RivetStoreManager.InitialReleaseUnlockAllVehicles) return true;
             return PlayerPrefs.GetInt(CarUnlockPrefix + carId, 0) == 1;
         }
 

@@ -570,7 +570,7 @@ namespace ProjectRivet
 
         private void SpawnCar(LevelRuntime runtime, Vector2 spawn, Camera camera)
         {
-            CarStats stats = CarCatalog.Get(SaveData.SelectedCar);
+            CarStats stats = RivetUpgrades.Apply(CarCatalog.Get(SaveData.SelectedCar));
             GameObject car = new GameObject(stats.Name);
             car.transform.position = new Vector3(spawn.x, spawn.y, 0f);
             runtime.Objects.Add(car);
@@ -593,7 +593,8 @@ namespace ProjectRivet
             PhysicsMaterial grip = new PhysicsMaterial("EV grip");
             grip.staticFriction = 0.78f;
             grip.dynamicFriction = 0.68f;
-            grip.bounciness = stats.Bounce;
+            grip.bounciness = 0f; // planted landings: no scrambly bounce
+            grip.bounceCombine = PhysicsMaterialCombine.Minimum;
             box.material = grip;
             CarRig rig = CarVisualBuilder.Build(car.transform, stats, artwork);
             WingoController controller = car.AddComponent<WingoController>();

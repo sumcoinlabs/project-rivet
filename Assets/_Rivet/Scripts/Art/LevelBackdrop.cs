@@ -186,6 +186,28 @@ namespace ProjectRivet
                 c.Add(top); c.Add(top); c.Add(bot); c.Add(bot);
                 t.AddRange(new[] { 0, 1, 2, 1, 3, 2 });
                 AddMesh("Water", v, c, t, -104, 0.5f, transform);
+                if (index == 0)
+                {
+                    // Level 1: wide misty band blending sky into ocean so the horizon is not a hard line.
+                    var mv = new List<Vector3>(); var mc = new List<Color>(); var mt = new List<int>();
+                    Color horizon = th.SkyBottom;
+                    Color mistTop = new Color(horizon.r, horizon.g, horizon.b, 0f);
+                    Color mistMid = Color.Lerp(horizon, top, 0.45f); mistMid.a = 0.55f;
+                    Color mistLow = top; mistLow.a = 0.0f;
+                    float[] ys = { 0.6f, -1.6f, -3.2f };
+                    Color[] cs = { mistTop, mistMid, mistLow };
+                    for (int k = 0; k < 3; k++)
+                    {
+                        mv.Add(new Vector3(-coverW, ys[k], 5.5f)); mv.Add(new Vector3(coverW, ys[k], 5.5f));
+                        mc.Add(cs[k]); mc.Add(cs[k]);
+                    }
+                    for (int k = 0; k < 2; k++)
+                    {
+                        int a0 = k * 2;
+                        mt.AddRange(new[] { a0, a0 + 1, a0 + 2, a0 + 1, a0 + 3, a0 + 2 });
+                    }
+                    AddMesh("Horizon mist", mv, mc, mt, -105, 0.5f, transform);
+                }
             }
             LateUpdate();
         }

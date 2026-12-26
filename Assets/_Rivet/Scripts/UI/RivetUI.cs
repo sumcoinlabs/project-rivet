@@ -69,6 +69,7 @@ namespace ProjectRivet
             BuildHud();
             BuildMenu();
             BuildGarage();
+            BuildAccount();
             BuildPause();
             BuildVictory();
             BuildFail();
@@ -236,6 +237,7 @@ namespace ProjectRivet
         private void Update()
         {
             TickHintPill();
+            TickTutorial();
             EnforceHudVisibility();
             if (Time.frameCount % 20 == 0)
             {
@@ -255,6 +257,8 @@ namespace ProjectRivet
                 || (gate != null && gate.Visible) || (Ads != null && Ads.Visible);
             if (modal) hud.SetActive(false);
         }
+
+
 
         private void TickHintPill()
         {
@@ -397,11 +401,111 @@ namespace ProjectRivet
                 () => game.SetTouchSteer(1), () => game.SetTouchSteer(0));
             HoldButton(hud.transform, "BOOST", new Vector2(1f, 0f), new Vector2(-130f, 170f), new Vector2(190f, 100f),
                 () => game.RequestBoost(), null);
-            // Dedicated right-thumb FLAP button beside BOOST for phones and tablets.
-            HoldButton(hud.transform, "FLAP", new Vector2(1f, 0f), new Vector2(-345f, 170f), new Vector2(190f, 100f),
-                () => game.RequestFlap(), null);
 
             hud.SetActive(false);
+        }
+
+
+        // ---- Level 1 one-time tutorial overlay (non-blocking) ----
+        private GameObject tutorial;
+        private CanvasGroup tutorialGroup;
+        private RectTransform tutFinger, tutRipple;
+        private Image tutRippleImg;
+        private float tutorialShownAt;
+        private bool tutorialActive;
+
+        public void ShowLevel1Tutorial()
+        {
+            if (PlayerPrefs.GetInt("rivet_tut_l1_seen", 0) == 1) return;
+            if (tutorial == null) BuildTutorial();
+            tutorial.SetActive(true);
+            tutorialGroup.alpha = 1f;
+            tutorialShownAt = Time.unscaledTime;
+            tutorialActive = true;
+        }
+
+        private RectTransform TutRect(Transform parent, string name, Vector2 pos, Vector2 size)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            return rt;
+        }
+
+        private void BuildTutorial()
+        {
+            tutorial = new GameObject("Level 1 Tutorial");
+            tutorial.transform.SetParent(hud.transform, false);
+            RectTransform root = tutorial.AddComponent<RectTransform>();
+            root.anchorMin = Vector2.zero; root.anchorMax = Vector2.one;
+            root.offsetMin = Vector2.zero; root.offsetMax = Vector2.zero;
+            tutorialGroup = tutorial.AddComponent<CanvasGroup>();
+            tutorialGroup.blocksRaycasts = false;
+            tutorialGroup.interactable = false;
+
+            // Tap hint with finger badge + ripple, center screen.
+            tutRipple = TutRect(tutorial.transform, "Ripple", new Vector2(0f, 40f), new Vector2(120f, 120f));
+            tutRippleImg = tutRipple.gameObject.AddComponent<Image>();
+            Round(tutRippleImg, PillSprite);
+            tutRippleImg.color = new Color(0.2f, 0.9f, 1f, 0.6f);
+            tutRippleImg.raycastTarget = false;
+            tutFinger = TutRect(tutorial.transform, "Finger", new Vector2(0f, 40f), new Vector2(84f, 84f));
+            Image fingerImg = tutFinger.gameObject.AddComponent<Image>();
+            Round(fingerImg, PillSprite);
+            fingerImg.color = new Color(1f, 1f, 1f, 0.92f);
+            fingerImg.raycastTarget = false;
+            Label(tutFinger, "Tap Glyph", "TAP", font, 22, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(84f, 84f), Hex("0B1220")).fontStyle = FontStyle.Bold;
+            Label(tutorial.transform, "Tap Hint", "Touch anywhere to jump", font, 34, TextAnchor.MiddleCenter,
+                new Vector2(0f, 150f), new Vector2(800f, 48f), Color.white).fontStyle = FontStyle.Bold;
+
+            // Steer hint, bottom-left above the arrow buttons.
+            Label(tutorial.transform, "Steer Hint", "Push these to move back or forward\nv", font, 24, TextAnchor.MiddleCenter,
+                new Vector2(-780f, -300f), new Vector2(420f, 80f), Hex("7DF4FF")).fontStyle = FontStyle.Bold;
+            // Boost hint, bottom-right above BOOST.
+            Label(tutorial.transform, "Boost Hint", "Push this to boost\nv", font, 24, TextAnchor.MiddleCenter,
+                new Vector2(800f, -300f), new Vector2(320f, 80f), Hex("7DF4FF")).fontStyle = FontStyle.Bold;
+            Label(tutorial.transform, "Battery Hint", "Watch your battery - grab coins/orbs & reach the Supercharger!  ^", font, 22,
+                TextAnchor.MiddleCenter, new Vector2(0f, 392f), new Vector2(980f, 34f), Hex("FDE68A")).fontStyle = FontStyle.Bold;
+            Label(tutorial.transform, "Switch Hint", "Hit buttons & switches to unlock the path!", font, 22,
+                TextAnchor.MiddleCenter, new Vector2(0f, -150f), new Vector2(800f, 34f), Hex("7DD3FC")).fontStyle = FontStyle.Bold;
+            tutorial.SetActive(false);
+        }
+
+        private void TickTutorial()
+        {
+            if (!tutorialActive || tutorial == null) return;
+            float age = Time.unscaledTime - tutorialShownAt;
+            bool interacted = age > 0.6f && UnityEngine.InputSystem.Pointer.current != null
+                && UnityEngine.InputSystem.Pointer.current.press.wasPressedThisFrame;
+            if (age > 7f || interacted)
+            {
+                tutorialGroup.alpha = Mathf.MoveTowards(tutorialGroup.alpha, 0f, Time.unscaledDeltaTime * 2.5f);
+                if (tutorialGroup.alpha <= 0.01f)
+                {
+                    tutorialActive = false;
+                    tutorial.SetActive(false);
+                    PlayerPrefs.SetInt("rivet_tut_l1_seen", 1);
+                    PlayerPrefs.Save();
+                }
+                return;
+            }
+            float pulse = 0.5f + 0.5f * Mathf.Sin(age * 5f);
+            if (tutFinger != null)
+            {
+                float sc = 0.9f + 0.12f * pulse;
+                tutFinger.localScale = new Vector3(sc, sc, 1f);
+            }
+            if (tutRipple != null)
+            {
+                float r = 1f + Mathf.Repeat(age * 0.9f, 1f) * 0.9f;
+                tutRipple.localScale = new Vector3(r, r, 1f);
+                Color c = tutRippleImg.color;
+                c.a = 0.6f * (1f - Mathf.Repeat(age * 0.9f, 1f));
+                tutRippleImg.color = c;
+            }
         }
 
         private void HoldButton(Transform parent, string text, Vector2 anchor, Vector2 pos, Vector2 dim,
@@ -488,6 +592,8 @@ namespace ProjectRivet
             }
             TextButton(card, font, "GARAGE", new Vector2(-160f, -420f), new Vector2(240f, 64f),
                 Slate).onClick.AddListener(ShowGarage);
+            TextButton(card, font, "ACCOUNT", new Vector2(0f, -490f), new Vector2(220f, 48f), Slate)
+                .onClick.AddListener(() => { if (accountPanel != null) { accountPanel.SetActive(true); accountStatus.text = RivetAccountManager.Status; } });
             TextButton(card, font, "PLAY", new Vector2(160f, -420f), new Vector2(240f, 64f),
                 ElectricBlue).onClick.AddListener(() => game.StartLevel(SaveData.UnlockedLevel));
             menu.SetActive(false);
@@ -513,7 +619,28 @@ namespace ProjectRivet
         }
 
         private Text[] garageActions;
-        private Text garageWallet;
+        private Text garageWallet, garageBadge, storeStatus, accountStatus;
+        private GameObject accountPanel;
+        private Text[] upgradeLabels;
+
+        private void BuildAccount()
+        {
+            accountPanel = Panel(safe, "Account", new Color(0f, 0f, 0f, 0.82f));
+            RectTransform card = StretchCard(accountPanel.transform, "Card");
+            Label(card, "Title", "ACCOUNT & SAVE", font, 36, TextAnchor.MiddleCenter, new Vector2(0f, 170f), new Vector2(600f, 50f), Snow).fontStyle = FontStyle.Bold;
+            accountStatus = Label(card, "Status", "Playing as Guest", font, 22, TextAnchor.MiddleCenter, new Vector2(0f, 115f), new Vector2(700f, 34f), Hex("7DF4FF"));
+            Label(card, "Note", "Optional. You can play right away as Guest.", font, 18, TextAnchor.MiddleCenter, new Vector2(0f, 78f), new Vector2(700f, 30f), Silver);
+            string[] providers = { "Apple", "Google", "Email" };
+            for (int i = 0; i < 3; i++)
+            {
+                string pv = providers[i];
+                TextButton(card, font, "SIGN IN WITH " + pv.ToUpperInvariant(), new Vector2(0f, 20f - i * 62f), new Vector2(420f, 54f), Slate)
+                    .onClick.AddListener(() => { accountStatus.text = RivetAccountManager.SignIn(pv); });
+            }
+            TextButton(card, font, "CLOSE", new Vector2(0f, -180f), new Vector2(220f, 54f), ElectricBlue)
+                .onClick.AddListener(() => accountPanel.SetActive(false));
+            accountPanel.SetActive(false);
+        }
 
         private void BuildGarage()
         {
@@ -588,8 +715,32 @@ namespace ProjectRivet
                 });
                 garageActions[i] = action.GetComponentInChildren<Text>();
             }
-            TextButton(garage.transform, font, "BACK", new Vector2(0f, -440f), new Vector2(240f, 60f),
-                Slate).onClick.AddListener(ShowMenu);
+            // Friends & Family preview badge, upgrade tiers, and store scaffolding.
+            garageBadge = Label(garage.transform, "Preview Badge", "", font, 18, TextAnchor.MiddleCenter,
+                new Vector2(0f, 362f), new Vector2(800f, 28f), Hex("7DF4FF"));
+            string[] tracks = { RivetUpgrades.Battery, RivetUpgrades.Flap, RivetUpgrades.Boost };
+            upgradeLabels = new Text[3];
+            for (int u = 0; u < 3; u++)
+            {
+                string track = tracks[u];
+                Button ub = TextButton(garage.transform, font, track, new Vector2(-380f + u * 380f, -372f), new Vector2(350f, 54f), ElectricBlue);
+                upgradeLabels[u] = ub.GetComponentInChildren<Text>();
+                ub.onClick.AddListener(() => { RivetUpgrades.Buy(track); RefreshGarage(); });
+            }
+            string[] storeIds = { "com.sigmasystems.flapncharge.remove_ads", "com.sigmasystems.flapncharge.starter_pack", "com.sigmasystems.flapncharge.unlock_all_fleet" };
+            for (int k = 0; k < storeIds.Length; k++)
+            {
+                string pid = storeIds[k];
+                StoreProduct sp = RivetStoreManager.Find(pid);
+                TextButton(garage.transform, font, sp.title.ToUpperInvariant() + "  " + sp.displayPrice, new Vector2(-450f + k * 300f, -436f), new Vector2(285f, 50f), Slate)
+                    .onClick.AddListener(() => { storeStatus.text = RivetStoreManager.PurchaseProduct(pid); });
+            }
+            TextButton(garage.transform, font, "RESTORE", new Vector2(450f, -436f), new Vector2(180f, 50f), Slate)
+                .onClick.AddListener(() => { storeStatus.text = RivetStoreManager.RestorePurchases(); });
+            storeStatus = Label(garage.transform, "Store Status", "", font, 18, TextAnchor.MiddleCenter,
+                new Vector2(0f, -490f), new Vector2(900f, 28f), Silver);
+            TextButton(garage.transform, font, "BACK", new Vector2(-500f, 440f), new Vector2(160f, 52f), Slate)
+                .onClick.AddListener(ShowMenu);
             garage.SetActive(false);
         }
 
@@ -606,6 +757,20 @@ namespace ProjectRivet
         {
             if (garagePreviews == null) return;
             if (garageWallet != null) garageWallet.text = "COINS  " + SaveData.Coins;
+            if (garageBadge != null)
+                garageBadge.text = RivetStoreManager.InitialReleaseUnlockAllVehicles ? "FREE PREVIEW - ALL VEHICLES UNLOCKED" : "";
+            if (upgradeLabels != null)
+            {
+                string[] tracks = { RivetUpgrades.Battery, RivetUpgrades.Flap, RivetUpgrades.Boost };
+                string[] names = { "BATTERY", "FLAP POWER", "BOOST" };
+                for (int u = 0; u < 3; u++)
+                {
+                    if (upgradeLabels[u] == null) continue;
+                    int tier = RivetUpgrades.Tier(tracks[u]);
+                    upgradeLabels[u].text = names[u] + "  TIER " + tier + "/3" + (tier >= RivetUpgrades.MaxTier ? "  MAX" : "  -  " + RivetUpgrades.Cost(tracks[u]) + " VOLTS");
+                    upgradeLabels[u].fontSize = 20;
+                }
+            }
             for (int i = 0; i < garagePreviews.Length; i++)
             {
                 if (garagePreviews[i] == null) continue;

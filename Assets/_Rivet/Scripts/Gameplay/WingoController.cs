@@ -61,6 +61,12 @@ namespace ProjectRivet
             view = camera;
             stats = carStats;
             energy = stats.BatteryMax;
+            // Capture the authored car size once, before any gameplay can alter it.
+            if (rig != null && rig.BodyVisual != null)
+            {
+                baseScaleX = Mathf.Abs(rig.BodyVisual.localScale.x);
+                baseScaleY = Mathf.Abs(rig.BodyVisual.localScale.y);
+            }
         }
 
         public void Setup(FirstFlightGame game, Rigidbody rigid, Transform left, Transform right, Camera camera)
@@ -174,9 +180,9 @@ namespace ProjectRivet
                     float power = Mathf.Clamp(delta.magnitude / 160f, 0.55f, 1.35f);
                     Launch(power, true);
                 }
-                else if (!grounded && delta.magnitude <= 24f) TryFlap();
+                else if (delta.magnitude <= 24f) TryFlap(); // tap anywhere: jump/flap on ground or in air
             }
-            else if (up && !pointerAiming && !grounded && !PointerOverUi(pointerId) && pointerId >= 0)
+            else if (up && !pointerAiming && !PointerOverUi(pointerId) && pointerId >= 0)
             {
                 // Mobile tap in the air flaps.
                 TryFlap();
@@ -211,9 +217,9 @@ namespace ProjectRivet
             CarVisualBuilder.SpinWheels(rig, Body != null ? Body.linearVelocity.x : 0f);
             CarVisualBuilder.PulseLights(rig, director.IsWon);
 
-            squash = Mathf.Lerp(squash, 1f, Time.deltaTime * 9f);
+            squash = 1f; // no squash/stretch: the car keeps one fixed size at all times
             if (rig != null && rig.BodyVisual != null)
-                rig.BodyVisual.localScale = new Vector3(GetBaseScaleX() * Facing, GetBaseScaleY() * squash, 1f);
+                rig.BodyVisual.localScale = new Vector3(GetBaseScaleX() * (Facing < 0 ? -1f : 1f), GetBaseScaleY(), 1f);
 
             float previewPower = 1f;
             if (pointerAiming)
@@ -262,7 +268,7 @@ namespace ProjectRivet
 
             // Keep the EV upright and controllable.
             float tilt = Mathf.DeltaAngle(0f, transform.eulerAngles.z);
-            Body.angularVelocity = new Vector3(0f, 0f, -tilt * 0.18f);
+            Body.angularVelocity = new Vector3(0f, 0f, -tilt * 0.12f);
 
             SampleRoad(grounded);
 
@@ -359,7 +365,7 @@ namespace ProjectRivet
                 float rate;
                 if (climb > 0.08f)
                 {
-                    rate = -Mathf.Lerp(0.22f, 0.38f, Mathf.Clamp01((climb - 0.08f) / 0.32f));
+                    rate = -Mathf.Lerp(0.286f, 0.494f, Mathf.Clamp01((climb - 0.08f) / 0.32f));
                 }
                 else if (climb < -0.08f && Mathf.Abs(along) > 0.6f)
                 {
@@ -367,7 +373,7 @@ namespace ProjectRivet
                     float speedFactor = Mathf.Clamp01(Mathf.Abs(along) / maxSpeed);
                     rate = Mathf.Lerp(0.14f, 0.24f, gradeFactor) * Mathf.Lerp(0.6f, 1f, speedFactor);
                 }
-                else rate = -0.03f;
+                else rate = -0.039f;
                 energy = Mathf.Clamp(energy + rate * stats.BatteryMax * dt, 0f, stats.BatteryMax);
                 regenActive = rate > 0f;
                 if (stalled) director?.FlashBatteryEmpty();
@@ -404,13 +410,13 @@ namespace ProjectRivet
                 if (grounded && onRoad)
                     targetAngle = Mathf.Atan2(roadTangent.y, roadTangent.x) * Mathf.Rad2Deg;
                 float current = rig.BodyVisual.localEulerAngles.z;
-                float next = Mathf.LerpAngle(current, targetAngle, Time.fixedDeltaTime * 10f);
+                float next = Mathf.MoveTowardsAngle(current, targetAngle, 220f * Time.fixedDeltaTime);
                 rig.BodyVisual.localRotation = Quaternion.Euler(0f, 0f, next);
             }
             if (regenActive && Time.time >= regenSparkAt)
             {
                 regenSparkAt = Time.time + 0.12f;
-                JuiceFx.Sparkle(transform.position + new Vector3(-Facing * 0.6f, -0.3f, 0f));
+                // Regen sparkle removed: sprayed square pixel particles around the car while driving.
             }
         }
 
@@ -437,7 +443,7 @@ namespace ProjectRivet
         public void TryFlap()
         {
             if (frozen || Time.time - lastFlap < FlapCooldown) return;
-            float flapCost = stats.BatteryMax * 0.30f;
+            float flapCost = stats.BatteryMax * 0.39f;
             if (energy < flapCost)
             {
                 director?.FlashBatteryEmpty();
@@ -508,12 +514,12 @@ namespace ProjectRivet
         {
             if (frozen || Body == null || stats == null) return;
             if (Time.time - lastBoost < 0.55f) return;
-            if (energy < stats.BatteryMax * 0.35f) { director?.FlashBatteryEmpty(); return; }
+            if (energy < stats.BatteryMax * 0.455f) { director?.FlashBatteryEmpty(); return; }
             lastBoost = Time.time;
-            energy = Mathf.Max(0f, energy - stats.BatteryMax * 0.35f);
+            energy = Mathf.Max(0f, energy - stats.BatteryMax * 0.455f);
             Vector3 v = Body.linearVelocity;
             // Strong forward surge plus a crisp upward hop, on flat ground, hills, and in the air.
-            v.x = Facing * Mathf.Max(Mathf.Abs(v.x) + 5.5f, stats.LaunchSpeed * 1.25f);
+            v.x = Facing * Mathf.Max(Mathf.Abs(v.x) + 5.5f, stats.LaunchSpeed * 1.25f) * RivetUpgrades.BoostMultiplier;
             v.y = Mathf.Max(v.y, 0f) + 2.2f;
             Body.linearVelocity = v;
             squash = 0.82f;
