@@ -39,6 +39,16 @@ namespace ProjectRivet
         private float keyboardPower = 1f;
         private bool keyboardAiming;
 
+        // EV road physics: slope-following drive, uphill drain, downhill regenerative braking.
+        private bool onRoad;
+        private Vector2 roadTangent = Vector2.right;
+        private float roadGrade;
+        private bool regenActive;
+        private bool stalled;
+        private float regenSparkAt;
+        public bool RegenActive => regenActive;
+        public bool Stalled => stalled;
+
         public float Energy => stats == null ? energy : energy / Mathf.Max(0.01f, stats.BatteryMax);
         public float RawEnergy => energy;
         public bool Frozen => frozen;
@@ -253,8 +263,14 @@ namespace ProjectRivet
             float tilt = Mathf.DeltaAngle(0f, transform.eulerAngles.z);
             Body.angularVelocity = new Vector3(0f, 0f, -tilt * 0.18f);
 
+            SampleRoad(grounded);
+
+            if (grounded && onRoad && stats != null)
+            {
+                DriveOnRoad(ref velocity);
+            }
             // Arrow-key / touch steering: drive on platforms, air-steer mid-flight.
-            if (SteerInput != 0 && stats != null)
+            else if (SteerInput != 0 && stats != null)
             {
                 float target = SteerInput * (grounded ? stats.GroundSpeed * 1.35f : Mathf.Max(3.2f, stats.GroundSpeed * 1.5f));
                 float accel = grounded ? 18f : 11f;
@@ -275,6 +291,109 @@ namespace ProjectRivet
                     velocity.y -= 16f * Time.fixedDeltaTime;
             }
             Body.linearVelocity = velocity;
+            UpdateRoadVisuals(grounded);
+        }
+
+        private void SampleRoad(bool grounded)
+        {
+            onRoad = false;
+            roadGrade = 0f;
+            roadTangent = Vector2.right;
+            if (!grounded) return;
+            float best = float.MaxValue;
+            RaycastHit bestHit = default;
+            bool found = false;
+            for (int i = 0; i < 3; i++)
+            {
+                float x = (i - 1) * 0.38f;
+                Vector3 origin = transform.position + new Vector3(x, -0.1f, 0f);
+                if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 0.75f, 1 << GameManager.SolidLayer))
+                {
+                    if (hit.distance < best) { best = hit.distance; bestHit = hit; found = true; }
+                }
+            }
+            if (!found || bestHit.collider == null || bestHit.collider.GetComponent<RoadSurface>() == null) return;
+            if (bestHit.normal.y < 0.35f) return;
+            onRoad = true;
+            Vector2 n = bestHit.normal;
+            Vector2 t = new Vector2(n.y, -n.x); // points to +x along the surface
+            if (t.x < 0f) t = -t;
+            roadTangent = t.normalized;
+            roadGrade = roadTangent.y / Mathf.Max(0.05f, roadTangent.x); // dy/dx of the surface
+        }
+
+        private void DriveOnRoad(ref Vector3 velocity)
+        {
+            float dt = Time.fixedDeltaTime;
+            Vector2 t = roadTangent;
+            float along = Vector2.Dot(new Vector2(velocity.x, velocity.y), t);
+            float maxSpeed = stats.GroundSpeed * 1.35f;
+            float power = stats.BatteryMax > 0f ? energy / stats.BatteryMax : 0f;
+            stalled = false;
+
+            if (SteerInput != 0)
+            {
+                float dir = SteerInput > 0 ? 1f : -1f;
+                float climb = roadGrade * dir; // >0 climbing, <0 descending
+                float target = dir * maxSpeed;
+                if (power <= 0.001f && climb > 0.08f)
+                {
+                    // Empty battery on a steep climb: motor loses torque and the EV rolls back downhill.
+                    stalled = true;
+                    along = Mathf.MoveTowards(along, 0f, 2.5f * dt);
+                }
+                else
+                {
+                    float torque = climb > 0.08f ? Mathf.Lerp(1f, 0.55f, Mathf.Clamp01(climb / 0.5f)) : 1f;
+                    along = Mathf.MoveTowards(along, target, 18f * torque * dt);
+                }
+
+                // Power model (fraction of battery per second).
+                float rate;
+                if (climb > 0.08f)
+                {
+                    rate = -Mathf.Lerp(0.08f, 0.16f, Mathf.Clamp01((climb - 0.08f) / 0.32f));
+                }
+                else if (climb < -0.08f && Mathf.Abs(along) > 0.6f)
+                {
+                    float gradeFactor = Mathf.Clamp01((-climb - 0.08f) / 0.32f);
+                    float speedFactor = Mathf.Clamp01(Mathf.Abs(along) / maxSpeed);
+                    rate = Mathf.Lerp(0.12f, 0.22f, gradeFactor) * Mathf.Lerp(0.5f, 1f, speedFactor);
+                }
+                else rate = -0.02f;
+                energy = Mathf.Clamp(energy + rate * stats.BatteryMax * dt, 0f, stats.BatteryMax);
+                regenActive = rate > 0f;
+                if (stalled) director?.FlashBatteryEmpty();
+            }
+            else
+            {
+                regenActive = false;
+                // Coast: gentle rolling resistance; on slopes gravity naturally pulls downhill.
+                along = Mathf.MoveTowards(along, 0f, 3f * dt);
+                along -= roadTangent.y * 9.81f * 0.35f * dt;
+            }
+
+            Vector2 v = t * along;
+            velocity = new Vector3(v.x, v.y, 0f);
+        }
+
+        private void UpdateRoadVisuals(bool grounded)
+        {
+            if (!grounded || !onRoad) regenActive = false;
+            if (rig != null && rig.BodyVisual != null)
+            {
+                float targetAngle = 0f;
+                if (grounded && onRoad)
+                    targetAngle = Mathf.Atan2(roadTangent.y, roadTangent.x) * Mathf.Rad2Deg;
+                float current = rig.BodyVisual.localEulerAngles.z;
+                float next = Mathf.LerpAngle(current, targetAngle, Time.fixedDeltaTime * 10f);
+                rig.BodyVisual.localRotation = Quaternion.Euler(0f, 0f, next);
+            }
+            if (regenActive && Time.time >= regenSparkAt)
+            {
+                regenSparkAt = Time.time + 0.12f;
+                JuiceFx.Sparkle(transform.position + new Vector3(-Facing * 0.6f, -0.3f, 0f));
+            }
         }
 
         private Vector2 LaunchVector(float power)

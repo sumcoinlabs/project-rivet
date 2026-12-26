@@ -24,7 +24,9 @@ namespace ProjectRivet
         Bridge,
         Goal,
         Checkpoint,
-        ChargeOrb
+        ChargeOrb,
+        // Drivable highway segment. X/Y = surface START point, W = horizontal run, Param = rise (end Y - start Y).
+        RoadSlope
     }
 
     [Serializable]
