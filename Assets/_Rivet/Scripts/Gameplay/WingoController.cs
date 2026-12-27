@@ -539,6 +539,8 @@ namespace ProjectRivet
             }
             if (stats != null && stats.Thruster) JuiceFx.Thruster(transform.position + new Vector3(-Facing * 0.85f, -0.05f, 0f), Facing);
             else JuiceFx.Puff(transform.position + Vector3.up * 0.2f);
+            JuiceFx.Burst(transform.position, Color.cyan, 6);
+            JuiceFx.Sparkle(transform.position);
             MarkMoved();
         }
 
@@ -681,6 +683,7 @@ namespace ProjectRivet
             {
                 squash = 0.78f;
                 JuiceFx.Dust(transform.position);
+                JuiceFx.Burst(transform.position, new Color(0.8f, 0.6f, 0.4f), 8);
                 if (flapStreak >= 3)
                 {
                 JuiceFx.FloatText(transform.position + Vector3.up * 1.5f, "CLEAN STREAK x" + flapStreak, Color.yellow);

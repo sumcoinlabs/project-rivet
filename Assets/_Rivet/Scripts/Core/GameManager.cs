@@ -237,6 +237,7 @@ namespace ProjectRivet
             JuiceFx.FloatText(at + Vector3.up * 0.8f, "CHECKPOINT", new Color(0.2f, 0.85f, 0.45f));
             JuiceFx.Sparkle(at + Vector3.up * 0.8f);
             JuiceFx.Burst(at + Vector3.up * 0.8f, new Color(0.2f, 0.85f, 0.45f), 15);
+            JuiceFx.Burst(at + Vector3.up * 0.8f, Color.white, 10);
             ShakeCamera(0.1f);
         }
 
@@ -246,6 +247,7 @@ namespace ProjectRivet
             Notice("CHARGE ORB  •  +25% POWER", 0.7f);
             if (orb != null) JuiceFx.FloatText(orb.transform.position + Vector3.up * 0.5f, "+CHARGE", new Color(1f, 0.78f, 0.15f));
             if (orb != null) JuiceFx.Sparkle(orb.transform.position);
+            if (orb != null) JuiceFx.Burst(orb.transform.position, new Color(1f, 0.78f, 0.15f), 12);
         }
 
         private void ClearRuntime()
