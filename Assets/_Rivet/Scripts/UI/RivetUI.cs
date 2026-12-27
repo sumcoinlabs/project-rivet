@@ -132,7 +132,8 @@ namespace ProjectRivet
             Transform titleT = fail != null ? fail.transform.Find("Card/Title") : null;
             if (titleT != null) titleT.GetComponent<Text>().text = "FAILED  /  CRASHED";
             Transform reasonT = fail != null ? fail.transform.Find("Card/Reason") : null;
-            if (reasonT != null) reasonT.GetComponent<Text>().text = reason + "   •   Press R, Space or Enter to retry";
+            if (reasonT != null) reasonT.GetComponent<Text>().text = reason + "   •   "
+                + (Application.isMobilePlatform ? "Tap RETRY to try again" : "Press R, Space or Enter to retry");
             HidePlayUi();
             fail.SetActive(true);
             fail.transform.Find("Card/Detail").GetComponent<Text>().text =
@@ -365,21 +366,21 @@ namespace ProjectRivet
             batteryLabel.fontStyle = FontStyle.Bold;
             // Left of center, clear of the top-right RETRY / PAUSE / MUTE buttons.
             missionLabel = Label(hud.transform, "Mission Dist", "HYPERCHARGER  •  --", font, 18,
-                TextAnchor.MiddleLeft, new Vector2(248f, -132f), new Vector2(256f, 28f), Crimson);
+                TextAnchor.MiddleLeft, new Vector2(264f, -132f), new Vector2(256f, 28f), Crimson);
             missionLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
             {
                 RectTransform rt = missionLabel.rectTransform;
                 rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
                 rt.pivot = new Vector2(0f, 0.5f);
-                rt.anchoredPosition = new Vector2(248f, -132f);
+                rt.anchoredPosition = new Vector2(264f, -132f);
             }
             missionCallout = Label(hud.transform, "Mission Callout", "MISSION: REACH THE HYPERCHARGER!", font, 20,
-                TextAnchor.MiddleLeft, new Vector2(248f, -164f), new Vector2(420f, 28f), Snow);
+                TextAnchor.MiddleLeft, new Vector2(264f, -204f), new Vector2(420f, 28f), Snow);
             {
                 RectTransform rt = missionCallout.rectTransform;
                 rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
                 rt.pivot = new Vector2(0f, 0.5f);
-                rt.anchoredPosition = new Vector2(248f, -164f);
+                rt.anchoredPosition = new Vector2(264f, -204f);
             }
             GameObject ptr = new GameObject("Goal Pointer");
             ptr.transform.SetParent(hud.transform, false);
@@ -439,25 +440,27 @@ namespace ProjectRivet
             batteryFill.fillAmount = 1f;
 
             hudNotice = Label(hud.transform, "Notice", "", font, 22, TextAnchor.MiddleCenter,
-                new Vector2(0f, -198f), new Vector2(860f, 36f), Snow);
+                new Vector2(0f, -240f), new Vector2(860f, 36f), Snow);
             {
                 RectTransform rt = hudNotice.rectTransform;
                 rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
-                rt.anchoredPosition = new Vector2(0f, -198f);
+                rt.anchoredPosition = new Vector2(0f, -240f);
             }
 
-            Button mute = CornerButton(hud.transform, font, "MUTE", new Vector2(1f, 1f), new Vector2(-90f, -138f),
-                new Vector2(140f, 54f), Slate);
+            // Corner buttons are 72 canvas units tall (>= 44 pt on iPhone 12 Pro Max, where 54 units
+            // was only ~34 pt). They sit just below the 110-unit top bar, ending at -186.
+            Button mute = CornerButton(hud.transform, font, "MUTE", new Vector2(1f, 1f), new Vector2(-90f, -150f),
+                new Vector2(140f, 72f), Slate);
             muteLabel = mute.GetComponentInChildren<Text>();
             mute.onClick.AddListener(() => game.ToggleMute());
-            CornerButton(hud.transform, font, "PAUSE", new Vector2(1f, 1f), new Vector2(-240f, -138f),
-                new Vector2(140f, 54f), Slate).onClick.AddListener(() => game.TogglePause());
-            CornerButton(hud.transform, font, "RETRY", new Vector2(1f, 1f), new Vector2(-390f, -138f),
-                new Vector2(140f, 54f), Slate).onClick.AddListener(() => game.RetryLevel());
-            CornerButton(hud.transform, font, "?", new Vector2(0f, 1f), new Vector2(48f, -138f),
-                new Vector2(56f, 54f), Crimson).onClick.AddListener(() => ShowControlOverlay(true));
-            CornerButton(hud.transform, font, "STUCK?", new Vector2(0f, 1f), new Vector2(162f, -138f),
-                new Vector2(150f, 54f), Crimson).onClick.AddListener(() => ShowStuck(true));
+            CornerButton(hud.transform, font, "PAUSE", new Vector2(1f, 1f), new Vector2(-240f, -150f),
+                new Vector2(140f, 72f), Slate).onClick.AddListener(() => game.TogglePause());
+            CornerButton(hud.transform, font, "RETRY", new Vector2(1f, 1f), new Vector2(-390f, -150f),
+                new Vector2(140f, 72f), Slate).onClick.AddListener(() => game.RetryLevel());
+            CornerButton(hud.transform, font, "?", new Vector2(0f, 1f), new Vector2(52f, -150f),
+                new Vector2(72f, 72f), Crimson).onClick.AddListener(() => ShowControlOverlay(true));
+            CornerButton(hud.transform, font, "STUCK?", new Vector2(0f, 1f), new Vector2(176f, -150f),
+                new Vector2(150f, 72f), Crimson).onClick.AddListener(() => ShowStuck(true));
             controlCard = new GameObject("Control Hint Pill");
             controlCard.transform.SetParent(hud.transform, false);
             RectTransform pill = controlCard.AddComponent<RectTransform>();
@@ -666,16 +669,17 @@ namespace ProjectRivet
             }
         }
         
-        // Draw arrow head
+        // Draw arrow head: wide at the base (x = 56) and narrowing to a tip at x = 80,
+        // so the arrow points outward (+x) toward the goal instead of back into the shaft.
         for (int y = 24; y < 72; y++)
         {
-            for (int x = 56; x < 80; x++)
+            for (int x = 56; x <= 80; x++)
             {
                 if (pixels[y * size + x] == crimson)
                 {
-                    float dx = x - 56;
-                    float dy = y - 48;
-                    if (dx >= dy && dx >= -dy)
+                    float toTip = 80 - x;
+                    float dy = Mathf.Abs(y - 48);
+                    if (dy <= toTip)
                         pixels[y * size + x] = Color.white;
                 }
             }
@@ -1092,11 +1096,11 @@ namespace ProjectRivet
             RectTransform card = StretchCard(stuck.transform, "Card");
             Label(card, "Title", "NEED A BOOST?", font, 34, TextAnchor.MiddleCenter,
                 new Vector2(0f, 160f), new Vector2(560f, 46f), Snow);
-            TextButton(card, font, "TEST REWARDED AD  •  SUPER-FLAP", new Vector2(0f, 70f), new Vector2(480f, 56f),
+            TextButton(card, font, "WATCH AD  •  SUPER-FLAP", new Vector2(0f, 70f), new Vector2(480f, 56f),
                 Crimson).onClick.AddListener(() => game.RequestReward(RewardedPlacement.ExtraWingCharge));
-            TextButton(card, font, "TEST REWARDED AD  •  HINT", new Vector2(0f, 0f), new Vector2(480f, 56f),
+            TextButton(card, font, "WATCH AD  •  HINT", new Vector2(0f, 0f), new Vector2(480f, 56f),
                 Crimson).onClick.AddListener(() => game.RequestReward(RewardedPlacement.TrajectoryHint));
-            TextButton(card, font, "TEST REWARDED AD  •  SKIP", new Vector2(0f, -70f), new Vector2(480f, 56f),
+            TextButton(card, font, "WATCH AD  •  SKIP LEVEL", new Vector2(0f, -70f), new Vector2(480f, 56f),
                 Crimson).onClick.AddListener(() => game.RequestReward(RewardedPlacement.SkipLevel));
             TextButton(card, font, "CLOSE", new Vector2(0f, -150f), new Vector2(220f, 52f),
                 new Color(0.2f, 0.3f, 0.45f)).onClick.AddListener(() => ShowStuck(false));
