@@ -16,6 +16,14 @@ namespace ProjectRivet
         private readonly Dictionary<int, bool> links = new Dictionary<int, bool>();
 
         private Camera sceneCamera;
+        private float cameraShakeTimer;
+        private float cameraShakeStrength;
+
+        public void ShakeCamera(float strength)
+        {
+            cameraShakeStrength = strength;
+            cameraShakeTimer = 0.18f;
+        }
         private RivetUI ui;
         private RivetAudio audioSys;
         private IAdService ads;
@@ -227,6 +235,9 @@ namespace ProjectRivet
         {
             Notice("CHECKPOINT  •  BATTERY 100%", 1.4f);
             JuiceFx.FloatText(at + Vector3.up * 0.8f, "CHECKPOINT", new Color(0.2f, 0.85f, 0.45f));
+            JuiceFx.Sparkle(at + Vector3.up * 0.8f);
+            JuiceFx.Burst(at + Vector3.up * 0.8f, new Color(0.2f, 0.85f, 0.45f), 15);
+            ShakeCamera(0.1f);
         }
 
         public void CollectOrb(GameObject orb)
@@ -234,6 +245,7 @@ namespace ProjectRivet
             if (orb != null) orb.SetActive(false);
             Notice("CHARGE ORB  •  +25% POWER", 0.7f);
             if (orb != null) JuiceFx.FloatText(orb.transform.position + Vector3.up * 0.5f, "+CHARGE", new Color(1f, 0.78f, 0.15f));
+            if (orb != null) JuiceFx.Sparkle(orb.transform.position);
         }
 
         private void ClearRuntime()
@@ -273,8 +285,8 @@ namespace ProjectRivet
             runtime.Aim.enabled = (visible || hintVisible) && IsActive;
             if (aimGlow != null) aimGlow.enabled = runtime.Aim.enabled;
             if (!runtime.Aim.enabled) return;
-            runtime.Aim.widthMultiplier = dragging ? 0.20f : 0.13f;
-            if (aimGlow != null) aimGlow.widthMultiplier = dragging ? 0.46f : 0.30f;
+            runtime.Aim.widthMultiplier = dragging ? 0.14f : 0.09f;
+            if (aimGlow != null) aimGlow.widthMultiplier = dragging ? 0.32f : 0.22f;
             for (int i = 0; i < runtime.Aim.positionCount; i++)
             {
                 float t = i * 0.052f;
@@ -564,6 +576,14 @@ namespace ProjectRivet
 
         private void FollowCamera()
         {
+            Vector3 shakeOffset = Vector3.zero;
+            if (cameraShakeTimer > 0f)
+            {
+                cameraShakeTimer -= Time.unscaledDeltaTime;
+                float shakeFactor = cameraShakeTimer / 0.18f;
+                shakeOffset = Random.insideUnitSphere * cameraShakeStrength * shakeFactor * 0.12f;
+                shakeOffset.z = 0f;
+            }
             Vector3 target = new Vector3(0f, 0.2f, -20f);
             if (playing && runtime != null && runtime.Car != null)
             {
@@ -577,7 +597,7 @@ namespace ProjectRivet
                 float y = Mathf.Clamp(p.y + 0.4f, level.KillY + halfH * 0.25f, level.CamMax.y - halfH * 0.2f);
                 target = new Vector3(x, y, -20f);
             }
-            sceneCamera.transform.position = Vector3.Lerp(sceneCamera.transform.position, target, Time.unscaledDeltaTime * 4.5f);
+            sceneCamera.transform.position = Vector3.Lerp(sceneCamera.transform.position, target, Time.unscaledDeltaTime * 4.5f) + shakeOffset;
         }
 
         private void OnDestroy()

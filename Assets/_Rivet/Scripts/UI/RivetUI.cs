@@ -25,7 +25,7 @@ namespace ProjectRivet
         private Image boltIcon;
         private Text regenBadge;
         private Text muteLabel;
-        private Text missionLabel, missionCallout, controlOverlay, hintStrip, pointerLabel;
+        private Text missionLabel, missionCallout, controlOverlay, hintStrip;
         private RectTransform pointerRt;
         private GameObject controlCard;
         private CanvasGroup hintGroup;
@@ -386,10 +386,8 @@ namespace ProjectRivet
             pointerRt = ptr.AddComponent<RectTransform>();
             pointerRt.sizeDelta = new Vector2(54f, 54f);
             Image ptrImg = ptr.AddComponent<Image>();
-            ptrImg.sprite = WhiteSprite();
-            ptrImg.color = Crimson;
-            pointerLabel = Label(ptr.transform, "Arrow", "➤", font, 28, TextAnchor.MiddleCenter,
-                Vector2.zero, new Vector2(54f, 54f), Snow);
+            ptrImg.sprite = GoalArrowSprite();
+            ptrImg.color = Color.white;
             ptr.SetActive(false);
             GameObject barBg = new GameObject("Battery Bg");
             barBg.transform.SetParent(top, false);
@@ -479,9 +477,12 @@ namespace ProjectRivet
             controlOverlay.raycastTarget = false;
             controlOverlay.fontStyle = FontStyle.Bold;
             // Touch controls: fluid virtual thumbstick to steer, BOOST for a turbo dash.
-            BuildThumbstick(hud.transform);
-            HoldButton(hud.transform, "BOOST", new Vector2(1f, 0f), new Vector2(-130f, 170f), new Vector2(190f, 100f),
-                () => game.RequestBoost(), null);
+            if (Application.isMobilePlatform)
+            {
+                BuildThumbstick(hud.transform);
+                HoldButton(hud.transform, "BOOST", new Vector2(1f, 0f), new Vector2(-130f, 170f), new Vector2(190f, 100f),
+                    () => game.RequestBoost(), null);
+            }
 
             hud.SetActive(false);
         }
@@ -628,6 +629,64 @@ namespace ProjectRivet
             stick.Changed = v => game.SetTouchSteer(v);
         }
 
+    private static Sprite goalArrowSprite;
+    private static Sprite GoalArrowSprite()
+    {
+        if (goalArrowSprite != null) return goalArrowSprite;
+        
+        int size = 96;
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        Color[] pixels = new Color[size * size];
+        
+        Color crimson = new Color(227f/255f, 25f/255f, 55f/255f);
+        
+        for (int i = 0; i < pixels.Length; i++)
+            pixels[i] = Color.clear;
+        
+        // Draw circle
+        Vector2 center = new Vector2(size/2f, size/2f);
+        float radius = size/2f - 2f;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                Vector2 pos = new Vector2(x, y);
+                if (Vector2.Distance(pos, center) <= radius)
+                    pixels[y * size + x] = crimson;
+            }
+        }
+        
+        // Draw arrow shaft
+        for (int y = 32; y < 64; y++)
+        {
+            for (int x = 16; x < 56; x++)
+            {
+                if (pixels[y * size + x] == crimson)
+                    pixels[y * size + x] = Color.white;
+            }
+        }
+        
+        // Draw arrow head
+        for (int y = 24; y < 72; y++)
+        {
+            for (int x = 56; x < 80; x++)
+            {
+                if (pixels[y * size + x] == crimson)
+                {
+                    float dx = x - 56;
+                    float dy = y - 48;
+                    if (dx >= dy && dx >= -dy)
+                        pixels[y * size + x] = Color.white;
+                }
+            }
+        }
+        
+        tex.SetPixels(pixels);
+        tex.Apply();
+        goalArrowSprite = Sprite.Create(tex, new Rect(0, 0, size, size), Vector2.one * 0.5f);
+        return goalArrowSprite;
+    }
+
         private static Sprite circleSprite;
         private static Sprite CircleSprite()
         {
@@ -675,6 +734,7 @@ namespace ProjectRivet
         {
             if (controlCard != null)
             {
+                if (show && tutorialActive) show = false;
                 controlCard.SetActive(show);
                 if (show)
                 {

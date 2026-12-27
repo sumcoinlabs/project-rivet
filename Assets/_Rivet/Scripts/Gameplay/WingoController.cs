@@ -227,7 +227,7 @@ namespace ProjectRivet
             }
             Vector2 preview = LaunchVector(previewPower);
             if (keyboardAiming && canLaunch && !pointerAiming) preview = LaunchVector(keyboardPower);
-            bool showArc = pointerAiming || canLaunch;
+            bool showArc = pointerAiming || (keyboardAiming && canLaunch);
             if (pointerAiming)
             {
                 ReadPointer(out _, out _, out _, out Vector2 liveNow, out _);
@@ -309,6 +309,20 @@ namespace ProjectRivet
                     velocity.y += 7.5f * Time.fixedDeltaTime;
                 if (airKb.downArrowKey.isPressed)
                     velocity.y -= 16f * Time.fixedDeltaTime;
+            }
+            // Gap-lip stall recovery: a car hanging motionless in mid-air is nudged downward so it drops or lands.
+            if (!grounded && velocity.magnitude < 0.25f && director != null && director.IsActive)
+            {
+                _stallTimer += Time.fixedDeltaTime;
+                if (_stallTimer > 1.2f)
+                {
+                    velocity.y = -2.5f;
+                    _stallTimer = 0f;
+                }
+            }
+            else
+            {
+                _stallTimer = 0f;
             }
             LimitAirborneHop(grounded, ref velocity);
             Body.linearVelocity = velocity;
@@ -451,6 +465,8 @@ namespace ProjectRivet
         }
 
 
+        private float _stallTimer = 0f;
+        private int flapStreak; private float lastFlapForStreak = -10f;
         private float lastGroundedY;
         private bool hasGroundedY;
         private float groundedClearance = 0.34f;
@@ -504,6 +520,23 @@ namespace ProjectRivet
             energy = Mathf.Max(0f, energy - flapCost);
             squash = 1.16f;
             RivetAudio.Instance?.PlayFlap();
+            if (!IsGrounded() && Time.time - lastFlapForStreak < 1.6f)
+            {
+            flapStreak++;
+            }
+            else if (!IsGrounded())
+            {
+            flapStreak = 1;
+            }
+            else
+            {
+            flapStreak = 0;
+            }
+            lastFlapForStreak = Time.time;
+            if (flapStreak >= 2)
+            {
+            JuiceFx.FloatText(transform.position + Vector3.up * 1.5f, "FLAP x" + flapStreak, Color.yellow);
+            }
             if (stats != null && stats.Thruster) JuiceFx.Thruster(transform.position + new Vector3(-Facing * 0.85f, -0.05f, 0f), Facing);
             else JuiceFx.Puff(transform.position + Vector3.up * 0.2f);
             MarkMoved();
@@ -648,6 +681,12 @@ namespace ProjectRivet
             {
                 squash = 0.78f;
                 JuiceFx.Dust(transform.position);
+                if (flapStreak >= 3)
+                {
+                JuiceFx.FloatText(transform.position + Vector3.up * 1.5f, "CLEAN STREAK x" + flapStreak, Color.yellow);
+                }
+                flapStreak = 0;
+                director?.ShakeCamera(Mathf.Min(collision.relativeVelocity.magnitude * 0.3f, 1.5f));
                 if (collision.collider.GetComponent<PinballBumper>() == null &&
                     collision.collider.GetComponent<SpringPad>() == null)
                     RivetAudio.Instance?.PlayBounce();

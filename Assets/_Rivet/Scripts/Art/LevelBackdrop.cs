@@ -43,7 +43,7 @@ namespace ProjectRivet
                 case 7: return new Theme { SkyTop = H("2C3440"), SkyBottom = H("6E7A86"), Far = H("3E4650"), Near = H("2A3038"), Ground = H("1E232A"), Orb = H("9AA4AE"), Clouds = true, Ocean = true };
                 case 8: return new Theme { SkyTop = H("6FA8DC"), SkyBottom = H("FFE3C2"), Far = H("6E9A6A"), Near = H("4C7A4C"), Ground = H("3C643C"), Orb = H("FFF4D0"), Clouds = true };
                 case 9: return new Theme { SkyTop = H("01020A"), SkyBottom = H("0E1A3A"), Far = H("121A33"), Near = H("0A0F22"), Ground = H("060914"), Orb = H("BFD8FF"), Night = true, Stars = true, Moon = true };
-                default: return new Theme { SkyTop = H("3B6FB6"), SkyBottom = H("FFC27A"), Far = H("6D5A78"), Near = H("4A3D55"), Ground = H("2E5F86"), Orb = H("FFE2A0"), Ocean = true, Clouds = true };
+                default: return new Theme { SkyTop = H("87CEEB"), SkyBottom = H("FFA500"), Far = H("6D5A78"), Near = H("4A3D55"), Ground = H("2E5F86"), Orb = H("FFE2A0"), Ocean = true, Clouds = true };
             }
         }
 
@@ -163,15 +163,35 @@ namespace ProjectRivet
             if (th.Clouds)
             {
                 var v = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
-                Color cc = index == 7 ? new Color(0.25f, 0.27f, 0.30f, 0.75f) : new Color(1f, 1f, 1f, 0.55f);
+                Color cc = index == 7 ? new Color(0.25f, 0.27f, 0.30f, 0.75f) : new Color(1f, 1f, 1f, 0.35f);
                 for (int k = 0; k < 9; k++)
                 {
                     float x = k * 13f - 58f + (float)rng.NextDouble() * 5f;
-                    float y = 2.2f + (float)rng.NextDouble() * 3.2f;
+                    float y = 0.6f + (float)rng.NextDouble() * 1.0f;
                     for (int p = 0; p < 4; p++)
-                        Disc(v, c, t, x + p * 0.9f - 1.3f, y + Mathf.Sin(p * 1.7f) * 0.25f, 0.7f + (p == 1 || p == 2 ? 0.35f : 0f), cc, cc);
+                        Disc(v, c, t, x + p * 0.9f - 1.3f, y + Mathf.Sin(p * 1.7f) * 0.25f, 0.35f + (p == 1 || p == 2 ? 0.15f : 0f), cc, cc);
                 }
                 AddMesh("Clouds", v, c, t, -112, 0.08f, transform);
+            }
+
+            if (index == 1)
+            {
+                List<Vector3> gv = new List<Vector3>();
+                List<Color> gc = new List<Color>();
+                List<int> gt = new List<int>();
+                float startY = -2.2f;
+                float endY = 1.2f;
+                float bandHeight = 0.1f;
+                int bandCount = Mathf.CeilToInt((endY - startY) / bandHeight);
+                Color glowColor = new Color(0.3f, 0.2f, 0.5f, 1.0f);
+                for (int i = 0; i < bandCount; i++)
+                {
+                    float y = startY + i * bandHeight;
+                    float alpha = Mathf.Clamp01(1.0f - Mathf.Abs(y) / 2.0f);
+                    Color c = new Color(glowColor.r, glowColor.g, glowColor.b, alpha * 0.45f);
+                    Quad(gv, gc, gt, 0, y, coverW, bandHeight * 0.5f, c);
+                }
+                AddMesh("Horizon glow", gv, gc, gt, -113, 0.05f, transform);
             }
 
             Silhouette("Far silhouette", index, th.Far, -110, 0.15f, 0.0f, 1.0f, rng);
