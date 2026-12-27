@@ -81,7 +81,7 @@ namespace ProjectRivet
         public static int Cost(string track)
         {
             int t = Tier(track);
-            return t >= MaxTier ? 0 : 40 * (t + 1);
+            return t >= MaxTier ? 0 : (t == 0 ? 12 : t == 1 ? 28 : 50);
         }
 
         public static bool Buy(string track)

@@ -98,8 +98,20 @@ namespace ProjectRivet
         {
             if (sceneCamera == null) return;
             float aspect = Mathf.Max(0.1f, (float)Screen.width / Mathf.Max(1, Screen.height));
-            // Wide phone landscape: keep the view tight so the car, road, coins and charger read bold.
-            float size = aspect >= 1.9f ? Mathf.Clamp(6.8f / aspect * 1.25f, 4.0f, 4.6f) : Mathf.Max(4.2f, 6.8f / aspect);
+            // Tighter framing across mobile portrait, mobile landscape, and desktop/WebGL (~25% bigger car & road).
+            float size;
+            if (aspect < 1.0f)
+            {
+                // Portrait: target ~11.5 visible world units across (width = 2 * size * aspect).
+                size = Mathf.Clamp(5.75f / aspect, 6.0f, 10.5f);
+            }
+            else
+            {
+                // Landscape: ~25% tighter orthographic size with reduced lower clamps.
+                size = aspect >= 1.9f
+                    ? Mathf.Clamp(6.8f / aspect * 1.25f * 0.75f, 3.0f, 3.6f)
+                    : Mathf.Max(3.2f, 6.8f / aspect * 0.75f);
+            }
             sceneCamera.orthographicSize = size;
         }
 
@@ -184,7 +196,6 @@ namespace ProjectRivet
             ui.ShowMissionCallout(true);
             ui.ShowControlOverlay(true);
             missionUntil = Time.unscaledTime + 1.15f;
-            Notice("MISSION: REACH THE HYPERCHARGER!", 1.15f);
             RefreshHud();
             SnapCameraToCar();
         }
@@ -320,7 +331,7 @@ namespace ProjectRivet
             pickup.SetActive(false);
             audioSys.PlayCoin();
             JuiceFx.Sparkle(pickup.transform.position);
-            Notice("+1 ENERGY COIN  •  +10% POWER", 0.7f);
+            Notice("+1 WATT  •  +10% POWER", 0.7f);
             RefreshHud();
         }
 
@@ -338,11 +349,13 @@ namespace ProjectRivet
             if (coins >= Mathf.CeilToInt(totalCoins * 0.66f) || SaveData.GetAttempts(levelIndex) <= 2) stars = 2;
             if (coins >= totalCoins && elapsed < 70f) stars = 3;
             if (activeSwitches.Count >= level.SwitchesRequired && stars < 3) stars = Mathf.Max(stars, 2);
+            int completionBonus = 6;
+            int totalEarned = coins * 3 + stars * 3 + completionBonus;
             lastStars = stars;
-            lastRunCoins = coins;
+            lastRunCoins = totalEarned;
             SaveData.SetStars(levelIndex, stars);
             SaveData.SetBestCoins(levelIndex, coins);
-            SaveData.AddCoins(coins + stars);
+            SaveData.AddCoins(totalEarned);
             SaveData.UnlockLevel(Mathf.Min(levelIndex + 1, SaveData.LevelCount - 1));
             sessionClears++;
             Notice("CHARGE COMPLETE!", 4f);
@@ -401,7 +414,7 @@ namespace ProjectRivet
             int cost = CarCatalog.Get(id).CoinCost;
             if (!SaveData.TrySpend(cost))
             {
-                ui.SetNotice("Need " + cost + " coins");
+                ui.SetNotice("Need " + cost + " Watts");
                 return;
             }
             SaveData.UnlockCar(id);
@@ -506,10 +519,10 @@ namespace ProjectRivet
                     (fk.rKey.wasPressedThisFrame || fk.spaceKey.wasPressedThisFrame || fk.enterKey.wasPressedThisFrame || fk.numpadEnterKey.wasPressedThisFrame))
                     RetryLevel();
             }
-            else if (Keyboard.current != null && playing)
+            else if (Keyboard.current != null)
             {
-                if (Keyboard.current.rKey.wasPressedThisFrame) RetryLevel();
-                if (Keyboard.current.escapeKey.wasPressedThisFrame) TogglePause();
+                if (playing && Keyboard.current.rKey.wasPressedThisFrame) RetryLevel();
+                if (Keyboard.current.escapeKey.wasPressedThisFrame) HandleEscape();
             }
             if (IsActive && runtime != null && runtime.Car != null)
             {
@@ -525,6 +538,28 @@ namespace ProjectRivet
             if (Time.unscaledTime > noticeUntil) ui?.SetNotice("");
             if (Time.unscaledTime > missionUntil) ui?.ShowMissionCallout(false);
             if (playing && !won && !failed) RefreshHud();
+        }
+
+        private void HandleEscape()
+        {
+            if (ui == null) return;
+            if (ui.GarageVisible)
+            {
+                ui.CloseGarage();
+                ui.ShowMenu();
+            }
+            else if (ui.AccountVisible)
+            {
+                ui.CloseAccount();
+            }
+            else if (ui.StuckVisible)
+            {
+                ui.CloseStuck();
+            }
+            else if (playing && !won && !failed)
+            {
+                TogglePause();
+            }
         }
 
         private void FollowCamera()

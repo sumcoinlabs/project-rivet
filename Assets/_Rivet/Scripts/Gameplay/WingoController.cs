@@ -47,6 +47,7 @@ namespace ProjectRivet
         private float regenSparkAt;
         public bool RegenActive => regenActive;
         public bool Stalled => stalled;
+        public bool UphillDrainActive => onRoad && roadGrade > 0.08f && !regenActive;
 
         public float Energy => stats == null ? energy : energy / Mathf.Max(0.01f, stats.BatteryMax);
         public float RawEnergy => energy;
@@ -273,8 +274,7 @@ namespace ProjectRivet
             // (or just fired one of those), road driving must not overwrite the upward velocity.
             bool launchingUp = Time.time - lastFlap < 0.22f
                 || Time.time - lastLaunch < 0.22f
-                || Time.time - lastBoost < 0.28f
-                || velocity.y > 0.75f;
+                || Time.time - lastBoost < 0.28f;
             if (grounded && onRoad && !launchingUp && stats != null)
             {
                 DriveOnRoad(ref velocity);
@@ -440,7 +440,7 @@ namespace ProjectRivet
         public void TryFlap()
         {
             if (frozen || Time.time - lastFlap < FlapCooldown) return;
-            float flapCost = stats.BatteryMax * 0.39f;
+            float flapCost = stats.BatteryMax * 0.16f;
             if (energy < flapCost)
             {
                 director?.FlashBatteryEmpty();
@@ -450,7 +450,7 @@ namespace ProjectRivet
             Vector3 v = Body.linearVelocity;
             bool thruster = stats != null && stats.Thruster;
             v.y = Mathf.Max(v.y, 0.15f) + stats.FlapImpulse * (thruster ? 1.18f : 1f);
-            v.x += Facing * 1.55f;
+            v.x += Facing * 1.55f * 1.08f;
             Body.linearVelocity = v;
             energy = Mathf.Max(0f, energy - flapCost);
             squash = 1.16f;
