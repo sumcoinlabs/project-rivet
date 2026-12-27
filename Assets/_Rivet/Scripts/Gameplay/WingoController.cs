@@ -264,9 +264,19 @@ namespace ProjectRivet
             // No platform auto-recharge: power only comes from chargers, checkpoints, coins, and charge orbs.
             // No passive recharge while airborne: battery only refills on landing, checkpoints, pads, and orbs.
 
-            // Keep the EV upright and controllable.
+            // Keep the EV upright. Airborne pitch is pulled back toward level a bit more firmly
+            // so repeated flaps stay controllable instead of tumbling off the road.
             float tilt = Mathf.DeltaAngle(0f, transform.eulerAngles.z);
-            Body.angularVelocity = new Vector3(0f, 0f, -tilt * 0.12f);
+            float levelGain = grounded ? 0.16f : 0.28f;
+            Body.angularVelocity = new Vector3(0f, 0f, Mathf.Clamp(-tilt * levelGain, -6f, 6f));
+
+            if (grounded)
+            {
+                lastGroundedY = transform.position.y;
+                hasGroundedY = true;
+                if (Physics.Raycast(transform.position + Vector3.up * 0.05f, Vector3.down, out RaycastHit groundHit, 1.4f, 1 << GameManager.SolidLayer))
+                    groundedClearance = Mathf.Clamp(transform.position.y - groundHit.point.y, 0.18f, 0.7f);
+            }
 
             SampleRoad(grounded);
 
@@ -300,6 +310,7 @@ namespace ProjectRivet
                 if (airKb.downArrowKey.isPressed)
                     velocity.y -= 16f * Time.fixedDeltaTime;
             }
+            LimitAirborneHop(grounded, ref velocity);
             Body.linearVelocity = velocity;
             UpdateRoadVisuals(grounded);
         }
@@ -362,7 +373,9 @@ namespace ProjectRivet
                 float rate;
                 if (climb > 0.08f)
                 {
-                    rate = -Mathf.Lerp(0.286f, 0.494f, Mathf.Clamp01((climb - 0.08f) / 0.32f));
+                    // Fraction of battery per second. Was 0.286-0.494, which emptied the first hill.
+                    // rate * BatteryMax * dt keeps this a percentage, independent of BatteryMax units.
+                    rate = -Mathf.Lerp(0.062f, 0.105f, Mathf.Clamp01((climb - 0.08f) / 0.32f));
                 }
                 else if (climb < -0.08f && Mathf.Abs(along) > 0.6f)
                 {
@@ -437,10 +450,41 @@ namespace ProjectRivet
             MarkMoved();
         }
 
+
+        private float lastGroundedY;
+        private bool hasGroundedY;
+        private float groundedClearance = 0.34f;
+        private const float MaxHopAboveRoad = 2.6f;
+        private const float MaxUpwardSpeed = 4.8f;
+
+        // Keep flap hops near the road. The ceiling is the road directly below the car
+        // plus the grounded clearance, or the last grounded car height when over a gap.
+        private void LimitAirborneHop(bool grounded, ref Vector3 velocity)
+        {
+            if (grounded || !hasGroundedY) return;
+            if (velocity.y > MaxUpwardSpeed) velocity.y = MaxUpwardSpeed;
+
+            float floorY = lastGroundedY;
+            Vector3 origin = transform.position + Vector3.up * 0.05f;
+            if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 14f, 1 << GameManager.SolidLayer)
+                && hit.normal.y > 0.30f)
+            {
+                float roadAsCarY = hit.point.y + groundedClearance;
+                // Use the road under the car when it is near the last grounded height.
+                // A much lower hit is a gap, so keep the takeoff height as the reference.
+                if (roadAsCarY >= lastGroundedY - 1.25f)
+                    floorY = roadAsCarY;
+            }
+
+            float ceiling = floorY + MaxHopAboveRoad;
+            if (transform.position.y > ceiling && velocity.y > -0.5f)
+                velocity.y = Mathf.Min(velocity.y, -0.8f);
+        }
+
         public void TryFlap()
         {
             if (frozen || Time.time - lastFlap < FlapCooldown) return;
-            float flapCost = stats.BatteryMax * 0.16f;
+            float flapCost = stats.BatteryMax * 0.09f;
             if (energy < flapCost)
             {
                 director?.FlashBatteryEmpty();
@@ -449,8 +493,13 @@ namespace ProjectRivet
             lastFlap = Time.time;
             Vector3 v = Body.linearVelocity;
             bool thruster = stats != null && stats.Thruster;
-            v.y = Mathf.Max(v.y, 0.15f) + stats.FlapImpulse * (thruster ? 1.18f : 1f);
-            v.x += Facing * 1.55f * 1.08f;
+            // About 62% of the old vertical kick, and a rising car gets less added lift so
+            // repeated flaps make short hops instead of stacking into a launch.
+            float hop = stats.FlapImpulse * 0.62f * (thruster ? 1.08f : 1f);
+            if (v.y > 0.6f) hop *= 0.55f;
+            v.y = Mathf.Max(v.y, 0.05f) + hop;
+            v.y = Mathf.Min(v.y, 4.8f);
+            v.x += Facing * 0.95f;
             Body.linearVelocity = v;
             energy = Mathf.Max(0f, energy - flapCost);
             squash = 1.16f;
