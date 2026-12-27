@@ -25,7 +25,7 @@ namespace ProjectRivet
         private Image boltIcon;
         private Text regenBadge;
         private Text muteLabel;
-        private Text missionLabel, missionCallout, controlOverlay, hintStrip, pointerLabel;
+        private Text missionLabel, missionCallout, controlOverlay, hintStrip;
         private RectTransform pointerRt;
         private GameObject controlCard;
         private CanvasGroup hintGroup;
@@ -363,29 +363,31 @@ namespace ProjectRivet
             batteryLabel = Label(top, "Battery Label", "100%", font, 26, TextAnchor.MiddleLeft,
                 new Vector2(262f, -42f), new Vector2(100f, 34f), Color.white);
             batteryLabel.fontStyle = FontStyle.Bold;
-            missionLabel = Label(hud.transform, "Mission Dist", "HYPERCHARGER  •  --", font, 20,
-                TextAnchor.MiddleCenter, new Vector2(0f, -118f), new Vector2(720f, 32f), Crimson);
+            // Left of center, clear of the top-right RETRY / PAUSE / MUTE buttons.
+            missionLabel = Label(hud.transform, "Mission Dist", "HYPERCHARGER  •  --", font, 18,
+                TextAnchor.MiddleLeft, new Vector2(248f, -132f), new Vector2(256f, 28f), Crimson);
+            missionLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
             {
                 RectTransform rt = missionLabel.rectTransform;
-                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
-                rt.anchoredPosition = new Vector2(0f, -118f);
+                rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+                rt.pivot = new Vector2(0f, 0.5f);
+                rt.anchoredPosition = new Vector2(248f, -132f);
             }
-            missionCallout = Label(hud.transform, "Mission Callout", "MISSION: REACH THE HYPERCHARGER!", font, 26,
-                TextAnchor.MiddleCenter, new Vector2(0f, -158f), new Vector2(860f, 40f), Snow);
+            missionCallout = Label(hud.transform, "Mission Callout", "MISSION: REACH THE HYPERCHARGER!", font, 20,
+                TextAnchor.MiddleLeft, new Vector2(248f, -164f), new Vector2(420f, 28f), Snow);
             {
                 RectTransform rt = missionCallout.rectTransform;
-                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
-                rt.anchoredPosition = new Vector2(0f, -158f);
+                rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+                rt.pivot = new Vector2(0f, 0.5f);
+                rt.anchoredPosition = new Vector2(248f, -164f);
             }
             GameObject ptr = new GameObject("Goal Pointer");
             ptr.transform.SetParent(hud.transform, false);
             pointerRt = ptr.AddComponent<RectTransform>();
             pointerRt.sizeDelta = new Vector2(54f, 54f);
             Image ptrImg = ptr.AddComponent<Image>();
-            ptrImg.sprite = WhiteSprite();
-            ptrImg.color = Crimson;
-            pointerLabel = Label(ptr.transform, "Arrow", "➤", font, 28, TextAnchor.MiddleCenter,
-                Vector2.zero, new Vector2(54f, 54f), Snow);
+            ptrImg.sprite = GoalArrowSprite();
+            ptrImg.color = Color.white;
             ptr.SetActive(false);
             GameObject barBg = new GameObject("Battery Bg");
             barBg.transform.SetParent(top, false);
@@ -418,9 +420,19 @@ namespace ProjectRivet
             boltIcon.preserveAspect = true;
             boltIcon.raycastTarget = false;
             boltIcon.color = Color.white;
-            regenBadge = Label(top, "Regen Badge", "+REGEN", font, 24, TextAnchor.MiddleCenter,
-                new Vector2(392f, -42f), new Vector2(140f, 34f), Hex("22C55E"));
+            // Under the left half of the battery bar, far from RETRY / PAUSE. Parent is the HUD
+            // so the badge can sit just below the top bar without being clipped by it.
+            regenBadge = Label(hud.transform, "Regen Badge", "+REGEN", font, 18, TextAnchor.MiddleLeft,
+                new Vector2(430f, -132f), new Vector2(170f, 26f), Hex("22C55E"));
             regenBadge.fontStyle = FontStyle.Bold;
+            regenBadge.horizontalOverflow = HorizontalWrapMode.Overflow;
+            regenBadge.verticalOverflow = VerticalWrapMode.Truncate;
+            {
+                RectTransform rt = regenBadge.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+                rt.pivot = new Vector2(0f, 0.5f);
+                rt.anchoredPosition = new Vector2(512f, -132f);
+            }
             regenBadge.gameObject.SetActive(false);
             batteryFill.type = Image.Type.Filled;
             batteryFill.fillMethod = Image.FillMethod.Horizontal;
@@ -465,9 +477,12 @@ namespace ProjectRivet
             controlOverlay.raycastTarget = false;
             controlOverlay.fontStyle = FontStyle.Bold;
             // Touch controls: fluid virtual thumbstick to steer, BOOST for a turbo dash.
-            BuildThumbstick(hud.transform);
-            HoldButton(hud.transform, "BOOST", new Vector2(1f, 0f), new Vector2(-130f, 170f), new Vector2(190f, 100f),
-                () => game.RequestBoost(), null);
+            if (Application.isMobilePlatform)
+            {
+                BuildThumbstick(hud.transform);
+                HoldButton(hud.transform, "BOOST", new Vector2(1f, 0f), new Vector2(-130f, 170f), new Vector2(190f, 100f),
+                    () => game.RequestBoost(), null);
+            }
 
             hud.SetActive(false);
         }
@@ -513,7 +528,7 @@ namespace ProjectRivet
             tutorialGroup.blocksRaycasts = false;
             tutorialGroup.interactable = false;
 
-            // Tap hint with finger badge + ripple, center screen.
+            // Compact bottom strip. Finger/ripple stay hidden so they never cover the car.
             tutRipple = TutRect(tutorial.transform, "Ripple", new Vector2(0f, 40f), new Vector2(120f, 120f));
             tutRippleImg = tutRipple.gameObject.AddComponent<Image>();
             Round(tutRippleImg, PillSprite);
@@ -525,26 +540,25 @@ namespace ProjectRivet
             fingerImg.color = new Color(1f, 1f, 1f, 0.92f);
             fingerImg.raycastTarget = false;
             Label(tutFinger, "Tap Glyph", "TAP", font, 22, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(84f, 84f), Hex("0B1220")).fontStyle = FontStyle.Bold;
-            Label(tutorial.transform, "Tap Hint", "Touch anywhere to jump", font, 34, TextAnchor.MiddleCenter,
-                new Vector2(0f, 150f), new Vector2(800f, 48f), Color.white).fontStyle = FontStyle.Bold;
+            tutRipple.gameObject.SetActive(false);
+            tutFinger.gameObject.SetActive(false);
 
-            // Steer hint, bottom-left above the arrow buttons.
-            Text steerHint = Label(tutorial.transform, "Steer Hint", "Drag the stick to steer\nv", font, 26, TextAnchor.MiddleCenter,
-                new Vector2(150f, 300f), new Vector2(420f, 80f), Hex("7DF4FF"));
-            steerHint.fontStyle = FontStyle.Bold;
-            steerHint.rectTransform.anchorMin = steerHint.rectTransform.anchorMax = new Vector2(0f, 0f);
-            // Boost hint, bottom-right above BOOST.
-            Text boostHint = Label(tutorial.transform, "Boost Hint", "Push this to boost\nv", font, 26, TextAnchor.MiddleCenter,
-                new Vector2(-150f, 300f), new Vector2(320f, 80f), Hex("7DF4FF"));
-            boostHint.fontStyle = FontStyle.Bold;
-            boostHint.rectTransform.anchorMin = boostHint.rectTransform.anchorMax = new Vector2(1f, 0f);
-            Text batHint = Label(tutorial.transform, "Battery Hint", "Watch your battery - grab Watts/orbs & reach the Hypercharger!", font, 21,
-                TextAnchor.MiddleCenter, new Vector2(0f, -172f), new Vector2(920f, 32f), Hex("FDE68A"));
-            batHint.fontStyle = FontStyle.Bold;
-            batHint.rectTransform.anchorMin = batHint.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            batHint.rectTransform.anchoredPosition = new Vector2(0f, -172f);
-            Label(tutorial.transform, "Switch Hint", "Hit buttons & switches to unlock the path!", font, 22,
-                TextAnchor.MiddleCenter, new Vector2(0f, -150f), new Vector2(800f, 34f), Hex("7DD3FC")).fontStyle = FontStyle.Bold;
+            GameObject strip = new GameObject("Tutorial Strip");
+            strip.transform.SetParent(tutorial.transform, false);
+            RectTransform stripRt = strip.AddComponent<RectTransform>();
+            stripRt.anchorMin = stripRt.anchorMax = new Vector2(0.5f, 0f);
+            stripRt.pivot = new Vector2(0.5f, 0f);
+            stripRt.anchoredPosition = new Vector2(0f, 148f);
+            stripRt.sizeDelta = new Vector2(760f, 36f);
+            Image stripImg = strip.AddComponent<Image>();
+            Round(stripImg, PillSprite);
+            stripImg.color = new Color(0x11 / 255f, 0x18 / 255f, 0x27 / 255f, 0.72f);
+            stripImg.raycastTarget = false;
+            Text tapHint = Label(strip.transform, "Tap Hint", "Tap to flap   •   Drag the stick to steer", font, 18,
+                TextAnchor.MiddleCenter, Vector2.zero, new Vector2(740f, 32f), Color.white);
+            tapHint.fontStyle = FontStyle.Bold;
+            tapHint.horizontalOverflow = HorizontalWrapMode.Overflow;
+
             tutorial.SetActive(false);
         }
 
@@ -552,11 +566,15 @@ namespace ProjectRivet
         {
             if (!tutorialActive || tutorial == null) return;
             float age = Time.unscaledTime - tutorialShownAt;
-            bool interacted = age > 0.6f && UnityEngine.InputSystem.Pointer.current != null
+            bool interacted = age > 0.45f && UnityEngine.InputSystem.Pointer.current != null
                 && UnityEngine.InputSystem.Pointer.current.press.wasPressedThisFrame;
-            if (age > 7f || interacted)
+            bool moving = game != null && game.Car != null && game.Car.HasMoved;
+            UnityEngine.InputSystem.Keyboard tutKb = UnityEngine.InputSystem.Keyboard.current;
+            bool keyed = tutKb != null && (tutKb.rightArrowKey.isPressed || tutKb.leftArrowKey.isPressed
+                || tutKb.spaceKey.isPressed || tutKb.dKey.isPressed || tutKb.aKey.isPressed);
+            if (age > 3.2f || interacted || (moving && age > 0.7f) || (keyed && age > 0.45f))
             {
-                tutorialGroup.alpha = Mathf.MoveTowards(tutorialGroup.alpha, 0f, Time.unscaledDeltaTime * 2.5f);
+                tutorialGroup.alpha = Mathf.MoveTowards(tutorialGroup.alpha, 0f, Time.unscaledDeltaTime * 4.5f);
                 if (tutorialGroup.alpha <= 0.01f)
                 {
                     tutorialActive = false;
@@ -611,6 +629,64 @@ namespace ProjectRivet
             stick.Changed = v => game.SetTouchSteer(v);
         }
 
+    private static Sprite goalArrowSprite;
+    private static Sprite GoalArrowSprite()
+    {
+        if (goalArrowSprite != null) return goalArrowSprite;
+        
+        int size = 96;
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        Color[] pixels = new Color[size * size];
+        
+        Color crimson = new Color(227f/255f, 25f/255f, 55f/255f);
+        
+        for (int i = 0; i < pixels.Length; i++)
+            pixels[i] = Color.clear;
+        
+        // Draw circle
+        Vector2 center = new Vector2(size/2f, size/2f);
+        float radius = size/2f - 2f;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                Vector2 pos = new Vector2(x, y);
+                if (Vector2.Distance(pos, center) <= radius)
+                    pixels[y * size + x] = crimson;
+            }
+        }
+        
+        // Draw arrow shaft
+        for (int y = 32; y < 64; y++)
+        {
+            for (int x = 16; x < 56; x++)
+            {
+                if (pixels[y * size + x] == crimson)
+                    pixels[y * size + x] = Color.white;
+            }
+        }
+        
+        // Draw arrow head
+        for (int y = 24; y < 72; y++)
+        {
+            for (int x = 56; x < 80; x++)
+            {
+                if (pixels[y * size + x] == crimson)
+                {
+                    float dx = x - 56;
+                    float dy = y - 48;
+                    if (dx >= dy && dx >= -dy)
+                        pixels[y * size + x] = Color.white;
+                }
+            }
+        }
+        
+        tex.SetPixels(pixels);
+        tex.Apply();
+        goalArrowSprite = Sprite.Create(tex, new Rect(0, 0, size, size), Vector2.one * 0.5f);
+        return goalArrowSprite;
+    }
+
         private static Sprite circleSprite;
         private static Sprite CircleSprite()
         {
@@ -658,6 +734,7 @@ namespace ProjectRivet
         {
             if (controlCard != null)
             {
+                if (show && tutorialActive) show = false;
                 controlCard.SetActive(show);
                 if (show)
                 {
