@@ -434,18 +434,18 @@ namespace ProjectRivet
                 rt.anchoredPosition = new Vector2(0f, -198f);
             }
 
-            Button mute = CornerButton(hud.transform, font, "MUTE", new Vector2(1f, 1f), new Vector2(-100f, -140f),
-                new Vector2(160f, 76f), Slate);
+            Button mute = CornerButton(hud.transform, font, "MUTE", new Vector2(1f, 1f), new Vector2(-90f, -138f),
+                new Vector2(140f, 54f), Slate);
             muteLabel = mute.GetComponentInChildren<Text>();
             mute.onClick.AddListener(() => game.ToggleMute());
-            CornerButton(hud.transform, font, "PAUSE", new Vector2(1f, 1f), new Vector2(-250f, -140f),
-                new Vector2(150f, 56f), Slate).onClick.AddListener(() => game.TogglePause());
-            CornerButton(hud.transform, font, "RETRY", new Vector2(1f, 1f), new Vector2(-410f, -140f),
-                new Vector2(150f, 56f), Slate).onClick.AddListener(() => game.RetryLevel());
-            CornerButton(hud.transform, font, "?", new Vector2(0f, 1f), new Vector2(70f, -140f),
-                new Vector2(64f, 48f), Crimson).onClick.AddListener(() => ShowControlOverlay(true));
-            CornerButton(hud.transform, font, "STUCK?", new Vector2(0f, 1f), new Vector2(190f, -140f),
-                new Vector2(180f, 52f), Crimson).onClick.AddListener(() => ShowStuck(true));
+            CornerButton(hud.transform, font, "PAUSE", new Vector2(1f, 1f), new Vector2(-240f, -138f),
+                new Vector2(140f, 54f), Slate).onClick.AddListener(() => game.TogglePause());
+            CornerButton(hud.transform, font, "RETRY", new Vector2(1f, 1f), new Vector2(-390f, -138f),
+                new Vector2(140f, 54f), Slate).onClick.AddListener(() => game.RetryLevel());
+            CornerButton(hud.transform, font, "?", new Vector2(0f, 1f), new Vector2(48f, -138f),
+                new Vector2(56f, 54f), Crimson).onClick.AddListener(() => ShowControlOverlay(true));
+            CornerButton(hud.transform, font, "STUCK?", new Vector2(0f, 1f), new Vector2(162f, -138f),
+                new Vector2(150f, 54f), Crimson).onClick.AddListener(() => ShowStuck(true));
             controlCard = new GameObject("Control Hint Pill");
             controlCard.transform.SetParent(hud.transform, false);
             RectTransform pill = controlCard.AddComponent<RectTransform>();
@@ -538,8 +538,11 @@ namespace ProjectRivet
                 new Vector2(-150f, 300f), new Vector2(320f, 80f), Hex("7DF4FF"));
             boostHint.fontStyle = FontStyle.Bold;
             boostHint.rectTransform.anchorMin = boostHint.rectTransform.anchorMax = new Vector2(1f, 0f);
-            Label(tutorial.transform, "Battery Hint", "Watch your battery - grab coins/orbs & reach the Supercharger!  ^", font, 22,
-                TextAnchor.MiddleCenter, new Vector2(0f, 290f), new Vector2(980f, 34f), Hex("FDE68A")).fontStyle = FontStyle.Bold;
+            Text batHint = Label(tutorial.transform, "Battery Hint", "Watch your battery - grab Watts/orbs & reach the Hypercharger!", font, 21,
+                TextAnchor.MiddleCenter, new Vector2(0f, -172f), new Vector2(920f, 32f), Hex("FDE68A"));
+            batHint.fontStyle = FontStyle.Bold;
+            batHint.rectTransform.anchorMin = batHint.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            batHint.rectTransform.anchoredPosition = new Vector2(0f, -172f);
             Label(tutorial.transform, "Switch Hint", "Hit buttons & switches to unlock the path!", font, 22,
                 TextAnchor.MiddleCenter, new Vector2(0f, -150f), new Vector2(800f, 34f), Hex("7DD3FC")).fontStyle = FontStyle.Bold;
             tutorial.SetActive(false);
@@ -782,8 +785,8 @@ namespace ProjectRivet
             RectTransform scrollRt = scrollGo.AddComponent<RectTransform>();
             scrollRt.anchorMin = new Vector2(0.5f, 0.5f);
             scrollRt.anchorMax = new Vector2(0.5f, 0.5f);
-            scrollRt.sizeDelta = new Vector2(1180f, 700f);
-            scrollRt.anchoredPosition = new Vector2(0f, -10f);
+            scrollRt.sizeDelta = new Vector2(1180f, 640f);
+            scrollRt.anchoredPosition = new Vector2(0f, 10f);
             Image scrollBg = scrollGo.AddComponent<Image>();
             scrollBg.sprite = WhiteSprite();
             scrollBg.color = new Color(1f, 1f, 1f, 0.01f);
