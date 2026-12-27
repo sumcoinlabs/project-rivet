@@ -21,7 +21,7 @@ namespace ProjectRivet
         public static readonly StoreProduct[] ProductCatalog =
         {
             new StoreProduct { productId = "com.sigmasystems.flapncharge.remove_ads", title = "Remove Ads", displayPrice = "$2.99", type = StoreProductType.NonConsumable },
-            new StoreProduct { productId = "com.sigmasystems.flapncharge.starter_pack", title = "Starter Pack (+500 Volts)", displayPrice = "$1.99", type = StoreProductType.Consumable, voltsGranted = 500 },
+            new StoreProduct { productId = "com.sigmasystems.flapncharge.starter_pack", title = "Starter Pack (+500 Watts)", displayPrice = "$1.99", type = StoreProductType.Consumable, voltsGranted = 500 },
             new StoreProduct { productId = "com.sigmasystems.flapncharge.unlock_all_fleet", title = "Unlock All Fleet", displayPrice = "$4.99", type = StoreProductType.NonConsumable },
         };
 

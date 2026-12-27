@@ -26,9 +26,9 @@ namespace ProjectRivet
             font = uiFont;
             root = RivetUI.Panel(canvas, "Ad Overlay", RivetUI.ObsidianDeep);
             RectTransform card = RivetUI.StretchCard(root.transform, "Ad Card");
-            title = RivetUI.Label(card, "Ad Title", "TEST INTERSTITIAL AD", font, 34, TextAnchor.MiddleCenter,
+            title = RivetUI.Label(card, "Ad Title", "SPONSORED BREAK", font, 34, TextAnchor.MiddleCenter,
                 new Vector2(0f, 150f), new Vector2(720f, 50f), new Color(1f, 0.85f, 0.3f));
-            body = RivetUI.Label(card, "Ad Body", "Simulated ad. Replace SimulatedAdService for production.",
+            body = RivetUI.Label(card, "Ad Body", "Short sponsored message in progress.",
                 font, 22, TextAnchor.MiddleCenter, new Vector2(0f, 50f), new Vector2(700f, 90f), RivetUI.Snow);
             timer = RivetUI.Label(card, "Ad Timer", "3", font, 48, TextAnchor.MiddleCenter,
                 new Vector2(0f, -30f), new Vector2(200f, 70f), RivetUI.Snow);
@@ -56,9 +56,9 @@ namespace ProjectRivet
             rewarded = true;
             watching = true;
             remain = 3.2f;
-            title.text = "TEST REWARDED AD";
+            title.text = "BONUS REWARD";
             string npa = nonPersonalized ? " Non-personalized ads." : "";
-            body.text = "Watch this TEST rewarded ad for: " + PlacementLabel(placement) + "." + npa;
+            body.text = "Watch a short reward message to unlock: " + PlacementLabel(placement) + "." + npa;
             closeBtn.interactable = false;
             closeBtn.GetComponentInChildren<Text>().text = "WATCHING…";
             root.SetActive(true);
