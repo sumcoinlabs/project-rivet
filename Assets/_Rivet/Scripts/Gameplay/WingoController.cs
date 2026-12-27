@@ -31,6 +31,21 @@ namespace ProjectRivet
         public float SteerInput { get; private set; }
         private LineRenderer pullLine;
         private bool pointerHeldPrev;
+        // Per-finger touch tracking so tap-to-flap and drag-to-aim never fight each other,
+        // and holding the thumbstick / BOOST with one thumb never blocks a second finger.
+        private struct FingerState
+        {
+            public Vector2 StartPos;
+            public Vector2 LastPos;
+            public bool Ignored;       // landed on a HUD button, thumbstick, or BOOST
+            public bool Aiming;        // this finger became the slingshot drag
+            public bool FlappedOnDown; // airborne instant flap already fired on finger-down
+        }
+        private readonly System.Collections.Generic.Dictionary<int, FingerState> fingers =
+            new System.Collections.Generic.Dictionary<int, FingerState>();
+        private readonly System.Collections.Generic.List<int> endedFingers = new System.Collections.Generic.List<int>();
+        private int aimTouchId = -1;
+        private Vector2 aimTouchPos;
         // Keyboard arc aiming: Up/Down arrows shape the grounded launch angle (15-80 degrees).
         private const float MinAimDegrees = 15f;
         private const float MaxAimDegrees = 80f;
@@ -126,7 +141,7 @@ namespace ProjectRivet
             if (steer == 0f) steer = director.TouchSteer;
             SteerInput = steer;
             if (Mathf.Abs(steer) > 0.1f) Face(steer > 0f ? 1 : -1);
-            HandleTouchFlaps();
+            HandleTouchGestures();
 
             // 4-way arrow-key arc control.
             if (kb != null && canLaunch)
@@ -150,13 +165,16 @@ namespace ProjectRivet
             }
             if (!canLaunch) keyboardAiming = false;
 
-            if (down && canLaunch && !PointerOverUi(pointerId))
+            // Touch gestures are handled per finger in HandleTouchGestures; this block is mouse-only
+            // so the desktop drag-to-aim / click-to-flap behaviour stays exactly as before.
+            bool mousePointer = pointerId < 0;
+            if (mousePointer && down && canLaunch && !PointerOverUi(pointerId))
             {
                 pointerStart = pointer;
                 pointerAiming = true;
                 director.NotifyPointerUsed();
             }
-            if (pointerAiming && held)
+            if (mousePointer && pointerAiming && held)
             {
                 Vector2 drag = pointer - pointerStart;
                 if (drag.sqrMagnitude > 120f)
@@ -168,7 +186,7 @@ namespace ProjectRivet
                 }
                 DrawPull(pointer);
             }
-            if (up && pointerAiming)
+            if (mousePointer && up && pointerAiming)
             {
                 Vector2 delta = pointer - pointerStart;
                 pointerAiming = false;
@@ -184,7 +202,7 @@ namespace ProjectRivet
                 }
                 else if (delta.magnitude <= 24f && pointerId < 0) TryFlap(); // mouse tap: jump/flap
             }
-            // Touch flaps are handled per finger in HandleTouchFlaps (on TouchPhase.Began).
+            // Touch taps, flaps, and drag-aim are handled per finger in HandleTouchGestures.
 
             bool launchKey = kb != null && (kb.spaceKey.wasPressedThisFrame
                 || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame);
@@ -222,7 +240,7 @@ namespace ProjectRivet
             float previewPower = 1f;
             if (pointerAiming)
             {
-                ReadPointer(out _, out _, out _, out Vector2 live, out _);
+                Vector2 live = AimPointerPosition();
                 previewPower = Mathf.Clamp((live - pointerStart).magnitude / 160f, 0.55f, 1.35f);
             }
             Vector2 preview = LaunchVector(previewPower);
@@ -230,7 +248,7 @@ namespace ProjectRivet
             bool showArc = pointerAiming || (keyboardAiming && canLaunch);
             if (pointerAiming)
             {
-                ReadPointer(out _, out _, out _, out Vector2 liveNow, out _);
+                Vector2 liveNow = AimPointerPosition();
                 if ((liveNow - pointerStart).magnitude <= 24f) preview = LaunchVector(1f);
             }
             director.Aim(transform.position + new Vector3(0f, 0.2f, 0f), preview, showArc, pointerAiming);
@@ -591,13 +609,16 @@ namespace ProjectRivet
 
         public void Face(int dir) => Facing = dir >= 0 ? 1 : -1;
 
+        public const float BoostCostFraction = 0.25f;
+
         public void Boost()
         {
             if (frozen || Body == null || stats == null) return;
             if (Time.time - lastBoost < 0.55f) return;
-            if (energy < stats.BatteryMax * 0.455f) { director?.FlashBatteryEmpty(); return; }
+            // BOOST costs 25% battery (was 45.5%) and can fire from 25% battery upward.
+            if (energy < stats.BatteryMax * BoostCostFraction) { director?.FlashBatteryEmpty(); return; }
             lastBoost = Time.time;
-            energy = Mathf.Max(0f, energy - stats.BatteryMax * 0.455f);
+            energy = Mathf.Max(0f, energy - stats.BatteryMax * BoostCostFraction);
             Vector3 v = Body.linearVelocity;
             // Strong forward surge plus a crisp upward hop, on flat ground, hills, and in the air.
             v.x = Facing * Mathf.Max(Mathf.Abs(v.x) + 5.5f, stats.LaunchSpeed * 1.25f) * RivetUpgrades.BoostMultiplier;
@@ -642,10 +663,24 @@ namespace ProjectRivet
             if (pullLine != null) pullLine.enabled = false;
         }
 
+        private Vector2 AimPointerPosition()
+        {
+            if (aimTouchId >= 0) return aimTouchPos;
+            ReadPointer(out _, out _, out _, out Vector2 live, out _);
+            return live;
+        }
+
+        private void CancelTouchAim()
+        {
+            aimTouchId = -1;
+            fingers.Clear();
+        }
+
         public void Respawn(Vector3 at)
         {
             frozen = false;
             pointerAiming = false;
+            CancelTouchAim();
             HidePull();
             respawnGraceUntil = Time.time + 0.6f;
             if (Body == null) return;
@@ -663,6 +698,9 @@ namespace ProjectRivet
         public void Freeze()
         {
             frozen = true;
+            pointerAiming = false;
+            HidePull();
+            CancelTouchAim();
             if (Body == null) return;
             Body.linearVelocity = Vector3.zero;
             Body.angularVelocity = Vector3.zero;
@@ -697,19 +735,146 @@ namespace ProjectRivet
             // Landing on ordinary platforms/solids does not recharge power.
         }
 
-        // Per-finger tap-to-jump: every new touch that lands outside the HUD controls jumps,
-        // even while another finger is holding the thumbstick or BOOST.
-        private void HandleTouchFlaps()
+        // Crisp drag threshold in screen pixels, scaled for high-DPI phones (fallback when DPI is unknown).
+        private static float DragThresholdPx()
+        {
+            float dpi = Screen.dpi;
+            if (dpi <= 0f) return 22f;
+            return Mathf.Max(18f, dpi * 0.12f);
+        }
+
+        // Per-finger touch gestures.
+        //  - Finger-down on a HUD button, the thumbstick, or BOOST is ignored for the whole press.
+        //  - Grounded / aimable (CanAimNow): finger-down does nothing; if the finger drags past the
+        //    threshold it becomes the slingshot aim (tracked by its own touchId) and launches on release.
+        //    A short tap that never dragged flaps on release, so drag-to-aim is never stolen by a flap.
+        //  - Airborne (!CanAimNow): flap fires immediately on finger-down for zero-latency mid-air hops.
+        //  - Each finger is tracked independently, so one thumb on the stick or BOOST never blocks
+        //    another finger's drag-aim or tap-to-flap.
+        private void HandleTouchGestures()
         {
             Touchscreen ts = Touchscreen.current;
-            if (ts == null) return;
+            if (ts == null)
+            {
+                if (aimTouchId >= 0) EndTouchAim(aimTouchPos, false);
+                fingers.Clear();
+                return;
+            }
+            float threshold = DragThresholdPx();
+            bool aimSeen = false;
             foreach (UnityEngine.InputSystem.Controls.TouchControl touch in ts.touches)
             {
-                if (!touch.press.wasPressedThisFrame) continue;
+                int id = touch.touchId.ReadValue();
+                bool pressed = touch.press.isPressed;
+                bool began = touch.press.wasPressedThisFrame;
+                bool released = touch.press.wasReleasedThisFrame;
+                if (!pressed && !began && !released) continue;
                 Vector2 pos = touch.position.ReadValue();
-                if (TouchHitsControl(pos)) continue;
-                director.NotifyPointerUsed();
-                TryFlap();
+
+                if (began || !fingers.ContainsKey(id))
+                {
+                    if (!began && !pressed) continue;
+                    // Same touchId pressed again while its previous aim was still open: close that aim first.
+                    if (began && aimTouchId == id) EndTouchAim(aimTouchPos, false);
+                    FingerState fresh = new FingerState { StartPos = pos, LastPos = pos };
+                    fresh.Ignored = TouchHitsControl(pos);
+                    if (!fresh.Ignored)
+                    {
+                        director.NotifyPointerUsed();
+                        if (!CanAimNow(IsGrounded()))
+                        {
+                            TryFlap();
+                            fresh.FlappedOnDown = true;
+                        }
+                    }
+                    fingers[id] = fresh;
+                    if (!released) continue;
+                }
+
+                FingerState f = fingers[id];
+                f.LastPos = pos;
+
+                if (!f.Ignored && !f.FlappedOnDown && !f.Aiming && pressed && aimTouchId < 0
+                    && CanAimNow(IsGrounded()) && (pos - f.StartPos).magnitude > threshold)
+                {
+                    f.Aiming = true;
+                    aimTouchId = id;
+                    pointerStart = f.StartPos;
+                    pointerAiming = true;
+                }
+
+                if (f.Aiming && id == aimTouchId)
+                {
+                    aimSeen = true;
+                    aimTouchPos = pos;
+                    if (pressed && !released)
+                    {
+                        Vector2 drag = pos - pointerStart;
+                        if (drag.sqrMagnitude > 120f)
+                        {
+                            Vector2 fling = -drag;
+                            aimDegrees = Mathf.Clamp(Mathf.Atan2(Mathf.Abs(fling.y), Mathf.Max(1f, Mathf.Abs(fling.x)))
+                                * Mathf.Rad2Deg, 18f, 78f);
+                            if (Mathf.Abs(fling.x) > 12f) Face(fling.x > 0f ? 1 : -1);
+                        }
+                        DrawPull(pos);
+                    }
+                }
+                fingers[id] = f;
+
+                if (released || !pressed)
+                {
+                    if (f.Aiming && id == aimTouchId)
+                    {
+                        EndTouchAim(pos, true);
+                    }
+                    else if (!f.Ignored && !f.FlappedOnDown && !f.Aiming
+                        && (pos - f.StartPos).magnitude <= threshold && CanAimNow(IsGrounded()))
+                    {
+                        // Short grounded tap: flap on release (same as a desktop mouse click).
+                        TryFlap();
+                    }
+                    fingers.Remove(id);
+                }
+            }
+
+            // The aiming finger vanished without a release event: drop the aim without launching.
+            if (aimTouchId >= 0 && !aimSeen) EndTouchAim(aimTouchPos, false);
+
+            // Forget fingers that are no longer reported as active.
+            endedFingers.Clear();
+            foreach (var kv in fingers)
+            {
+                bool active = false;
+                foreach (UnityEngine.InputSystem.Controls.TouchControl touch in ts.touches)
+                {
+                    if (touch.touchId.ReadValue() == kv.Key && (touch.press.isPressed || touch.press.wasReleasedThisFrame))
+                    {
+                        active = true;
+                        break;
+                    }
+                }
+                if (!active) endedFingers.Add(kv.Key);
+            }
+            for (int i = 0; i < endedFingers.Count; i++) fingers.Remove(endedFingers[i]);
+        }
+
+        private void EndTouchAim(Vector2 pos, bool launch)
+        {
+            Vector2 delta = pos - pointerStart;
+            bool wasAiming = pointerAiming;
+            pointerAiming = false;
+            aimTouchId = -1;
+            HidePull();
+            if (!launch || !wasAiming) return;
+            if (CanAimNow(IsGrounded()) && delta.magnitude > 24f)
+            {
+                Vector2 fling = -delta;
+                aimDegrees = Mathf.Clamp(Mathf.Atan2(Mathf.Max(8f, Mathf.Abs(fling.y)), Mathf.Max(1f, Mathf.Abs(fling.x)))
+                    * Mathf.Rad2Deg, 18f, 78f);
+                if (Mathf.Abs(fling.x) > 10f) Face(fling.x > 0f ? 1 : -1);
+                float power = Mathf.Clamp(delta.magnitude / 160f, 0.55f, 1.35f);
+                Launch(power, true);
             }
         }
 
@@ -781,6 +946,8 @@ namespace ProjectRivet
                 if (hit == null) continue;
                 if (hit.GetComponentInParent<UnityEngine.UI.Selectable>() != null) return true;
                 if (hit.GetComponentInParent<HoldRelay>() != null) return true;
+                // The thumbstick is neither Selectable nor HoldRelay; touching it must never aim.
+                if (hit.GetComponentInParent<RivetThumbstick>() != null) return true;
             }
             return false;
         }
